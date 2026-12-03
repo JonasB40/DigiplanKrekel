@@ -87,8 +87,8 @@ Digiplan.drukKeuze = () => {
   const opbouw = st.view === 'opbouw' && !st.q;
   const lijnen = opbouw && st.lijn === 'alle' ? [bronNaam('ict'),'cd','media','ai'] : opbouw ? [bronNaam()] : lijn(st.lijn) ? [st.lijn] : ['ict','cd','media'];
   const deel = !opbouw ? 'raster' : st.klas ? 'klas' : rijenVan().filter(r => r.stappen.length).every(r => st.rijen.has(r.id)) ? 'trap' : 'raster';
-  const klas = opbouw && st.klas || st.lj;
-  const scherm = st.q ? `Zoekresultaat: ${esc(st.q)}` : st.view === 'kettingen' ? `Ketting: ${esc(ketting(st.ketting).label)}` : `Per leerjaar: ${lj(st.lj).label}`;
+  const klassen0 = opbouw && st.klas ? [st.klas] : jarenVan(st.lj);
+  const scherm = st.q ? `Zoekresultaat: ${esc(st.q)}` : st.view === 'kettingen' ? `Ketting: ${esc(ketting(st.ketting).label)}` : `Per leerjaar: ${ljNaam(st.lj)}`;
   const keuze = (soort, naam, id, label, uitleg, aan) => `<label class="dp-keuze"><input type="${soort}" name="${naam}" value="${id}" ${aan ? 'checked' : ''}><div><b>${label}</b><span>${uitleg}</span></div></label>`;
   const chip = (soort, naam, id, label, aan) => `<label><input type="${soort}" name="${naam}" value="${id}" ${aan ? 'checked' : ''}>${label}</label>`;
   const waarden = (f,naam) => [...f.querySelectorAll(`[name=${naam}]:checked`)].map(x => x.value);
@@ -97,7 +97,7 @@ Digiplan.drukKeuze = () => {
     html:`${opbouw ? '' : `<fieldset>${keuze('radio','wat','scherm',scherm,'Wat nu op het scherm staat.',true)}${keuze('radio','wat','opbouw','De opbouw','Het raster, de trappen of een klasblad.',false)}</fieldset>`}
       <div class="druk-opbouw">
       <fieldset><legend>Onderdelen</legend>${DRUK_DELEN.map(d => keuze('checkbox','deel',d.id,d.label,d.uitleg,d.id === deel)).join('')}</fieldset>
-      <fieldset class="druk-klas"><legend>Klassen</legend><div class="dp-chips">${LEERJAREN.map(l => chip('checkbox','klas',l.id,l.id,l.id === klas)).join('')}${chip('checkbox','alleklas','alle','Alle klassen',false)}</div></fieldset>
+      <fieldset class="druk-klas"><legend>Klassen</legend><div class="dp-chips">${LEERJAREN.map(l => chip('checkbox','klas',l.id,l.id,klassen0.includes(l.id))).join('')}${chip('checkbox','alleklas','alle','Alle klassen',false)}</div></fieldset>
       <fieldset><legend>Leerlijnen</legend><div class="dp-chips">${DRUK_LIJNEN.map(l => chip('checkbox','lijn',l.id,l.kort,lijnen.includes(l.id))).join('')}</div></fieldset>
       ${opbouw && st.jaren.size ? `<fieldset class="druk-filter"><legend>Filter</legend><div class="dp-chips">${chip('checkbox','filter','ja','Raster en trappen enkel voor ' + filterNaam(),true)}</div></fieldset>` : ''}
       <fieldset><legend>Papier, liggend</legend><div class="dp-chips">${chip('radio','papier','a4','A4',true)}${chip('radio','papier','a3','A3 (poster)',false)}</div></fieldset></div>`,
@@ -105,7 +105,7 @@ Digiplan.drukKeuze = () => {
       f.querySelector('.druk-opbouw').hidden = !opbouw && waarden(f,'wat')[0] === 'scherm';
       f.querySelector('.druk-klas').hidden = !waarden(f,'deel').includes('klas');
       const alle = f.querySelector('[name=alleklas]');
-      if(alle.checked !== (alle.dataset.was === '1')){ f.querySelectorAll('[name=klas]').forEach(x => { x.checked = alle.checked || x.value === klas; }); }
+      if(alle.checked !== (alle.dataset.was === '1')){ f.querySelectorAll('[name=klas]').forEach(x => { x.checked = alle.checked || klassen0.includes(x.value); }); }
       else alle.checked = waarden(f,'klas').length === LEERJAREN.length;
       alle.dataset.was = alle.checked ? '1' : '';
     },

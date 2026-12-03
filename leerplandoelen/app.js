@@ -42,6 +42,13 @@ let doelen = [];
 
 const ljIdx = id => LEERJAREN.findIndex(l => l.id === id);
 const lj = id => LEERJAREN[ljIdx(id)];
+/* Per leerjaar kan ook een hele fase tonen: st.lj is dan F1 tot F4 */
+const faseVan = id => /^F[1-4]$/.test(id) ? +id[1] : 0;
+const jarenVan = id => faseVan(id) ? LEERJAREN.filter(l => l.fase === faseVan(id)).map(l => l.id) : [id];
+const lijst = xs => xs.join(', ').replace(/, ([^,]*)$/, ' en $1');
+/* "1ste en 2de kleuterklas", "3de kleuterklas en 1ste leerjaar" */
+const jarenTekst = ls => { const w = ls.map(l => l.label.split(' ')); return w.every(x => x[1] === w[0][1]) ? lijst(w.map(x => x[0])) + ' ' + w[0][1] : lijst(ls.map(l => l.label)); };
+const ljNaam = id => faseVan(id) ? `Fase ${faseVan(id)} (${jarenTekst(jarenVan(id).map(lj))})` : lj(id).label;
 const lijn = id => LEERLIJNEN.find(l => l.id === id);
 const AI_LEERLIJN = {id:'ai', dig:'AI', label:'AI-leerlijn van de school', kort:'AI', icoon:'🤖'};
 const balk = id => id === 'ai' ? AI_LEERLIJN : lijn(id);
@@ -87,7 +94,7 @@ function herbouw(){
   });
 }
 
-/* ── Adres: #leerjaar/L3/ict · #opbouw/cd · #opbouw/ictdoelen/L3 (klas) · #opbouw/alle · #opbouw/cd/algo (thema open) · #kettingen/1-2
+/* ── Adres: #leerjaar/L3/ict · #leerjaar/F1 (hele fase) · #opbouw/cd · #opbouw/ictdoelen/L3 (klas) · #opbouw/alle · #opbouw/cd/algo (thema open) · #kettingen/1-2
    #opbouw/ai/kritisch/AI-3.2: thema open en het AI-doel in het detailpaneel (links vanuit de woordenlijst) ── */
 let aiUitAdres = null;
 function leesAdres(){
@@ -95,7 +102,7 @@ function leesAdres(){
   if(v === 'spiraal') v = 'opbouw'; // oude naam
   if(!WEERGAVEN[v]) return;
   st.view = v;
-  if(v === 'leerjaar'){ if(lj(a)) st.lj = a; st.lijn = lijn(b) ? b : 'alle'; }
+  if(v === 'leerjaar'){ if(lj(a) || faseVan(a)) st.lj = a; st.lijn = lijn(b) ? b : 'alle'; }
   if(v === 'opbouw'){
     const l = (a || '').replace(/doelen$/, '');
     st.bron = l === a ? 'stappen' : 'doelen';
@@ -182,12 +189,13 @@ function kaartLees(d, {wanneer = false, zoek = null} = {}){
     <span class="meta">${[d.bij.length ? 'Samen met ' + d.bij.join(', ') : '', d.drager ? 'LeerLokaal: ' + d.drager : '', (d.md||[]).join(', ')].filter(Boolean).join(' · ')}</span></button>`;
 }
 
-/* klassen per fase, met het aantal doelen of stappen */
+/* klassen per fase, met het aantal doelen of stappen; in Per leerjaar kies je met 'Fase 1' de hele fase */
 function stapper(act, gekozen, telt, noem = aantal){
   return `<div class="stapper">${[1,2,3,4].map(f => {
-    const js = LEERJAREN.filter(l => l.fase === f);
-    return `<fieldset style="--n:${js.length}"><legend>Fase ${f}</legend>${js.map(l =>
-      `<button type="button" data-act="${act}" data-id="${l.id}" aria-pressed="${l.id === gekozen}" aria-label="${l.label}, ${noem(telt(l.id))}" title="${l.label}"><b>${l.id}</b><small>${telt(l.id)}</small></button>`).join('')}</fieldset>`;
+    const js = LEERJAREN.filter(l => l.fase === f), heleFase = act === 'lj', aan = heleFase && gekozen === 'F' + f;
+    const fase = heleFase ? `<button type="button" class="fase" data-act="lj" data-id="F${f}" aria-pressed="${aan}" aria-label="Fase ${f}, ${noem(js.reduce((n,l) => n + telt(l.id), 0))}" title="Toon alle doelen van fase ${f}">Fase ${f}</button>` : `Fase ${f}`;
+    return `<fieldset class="${aan ? 'gekozen' : ''}" style="--n:${js.length}"><legend>${fase}</legend>${js.map(l =>
+      `<button type="button" data-act="${act}" data-id="${l.id}" aria-pressed="${l.id === gekozen || aan}" aria-label="${l.label}, ${noem(telt(l.id))}" title="${l.label}"><b>${l.id}</b><small>${telt(l.id)}</small></button>`).join('')}</fieldset>`;
   }).join('')}</div>`;
 }
 
@@ -195,24 +203,24 @@ function stapper(act, gekozen, telt, noem = aantal){
 function vLeerjaar(){
   const lijnen = st.lijn === 'alle' ? LEERLIJNEN : [lijn(st.lijn)];
   const telt = id => doelen.filter(d => d.lj === id && (st.lijn === 'alle' || d.lijn === st.lijn)).length;
-  const L = lj(st.lj);
+  const jaren = jarenVan(st.lj), fase = faseVan(st.lj), idx = jaren.map(ljIdx), L = lj(jaren[0]), laatste = lj(jaren.at(-1));
   const vakken = lijnen.map(li => {
-    const hier = doelen.filter(d => d.lj === st.lj && d.lijn === li.id);
+    const hier = doelen.filter(d => jaren.includes(d.lj) && d.lijn === li.id).sort((a,b) => ljIdx(a.lj) - ljIdx(b.lj));
     const groepen = THEMAS[li.id].map(t => {
       const ds = hier.filter(d => d.thema === t.id);
-      return ds.length ? `<div class="groep"><h4><button type="button" data-act="thema" data-lijn="${li.id}" data-id="${t.id}" title="Toon de opbouw van dit thema">${esc(t.label)}</button></h4><div class="stapel">${ds.map(d => kaart(d,{extra:st.extra})).join('')}</div></div>` : '';
+      return ds.length ? `<div class="groep"><h4><button type="button" data-act="thema" data-lijn="${li.id}" data-id="${t.id}" title="Toon de opbouw van dit thema">${esc(t.label)}</button></h4><div class="stapel">${ds.map(d => kaart(d,{extra:st.extra, wanneer:!!fase})).join('')}</div></div>` : '';
     }).join('');
-    const loopt = THEMAS[li.id].filter(t => oefent(inThema(li.id,t.id).map(d => ljIdx(d.lj)), ljIdx(st.lj)));
+    const loopt = THEMAS[li.id].filter(t => { const ix = inThema(li.id,t.id).map(d => ljIdx(d.lj)); return ix.length > 0 && Math.min(...ix) < idx[0] && !ix.some(i => idx.includes(i)); });
     const ai = st.ai ? AI_DOELEN.filter(d => aiInLijn(d,li.id) && (d.fase === String(L.fase) || (d.fase === 'U' && L.fase === 4))) : [];
-    const volgende = doelen.filter(d => d.lijn === li.id && ljIdx(d.lj) > ljIdx(st.lj)).sort((a,b) => ljIdx(a.lj) - ljIdx(b.lj))[0];
+    const volgende = doelen.filter(d => d.lijn === li.id && ljIdx(d.lj) > idx.at(-1)).sort((a,b) => ljIdx(a.lj) - ljIdx(b.lj))[0];
     return `<section class="l-${li.id}"><div class="vak-kop"><span class="icoon" aria-hidden="true">${li.icoon}</span><span class="label">${li.dig} · ${aantal(hier.length)}</span><h3>${li.label}</h3></div>
-      ${groepen || `<p class="leeg">Geen doelen die in dit leerjaar starten.${volgende ? ` Eerstvolgende doel: <button type="button" data-act="lj" data-id="${volgende.lj}">${volgende.code} in ${lj(volgende.lj).label}</button>` : ''}</p>`}
+      ${groepen || `<p class="leeg">Geen doelen die in ${fase ? 'deze fase' : 'dit leerjaar'} starten.${volgende ? ` Eerstvolgende doel: <button type="button" data-act="lj" data-id="${volgende.lj}">${volgende.code} in ${lj(volgende.lj).label}</button>` : ''}</p>`}
       ${ai.length ? `<div class="groep ai-groep"><h4><button type="button" data-act="ketting" data-id="s-ai" title="Open de ketting AI">AI-leerlijn van de school, fase ${L.fase}</button></h4><div class="stapel">${ai.map(d => kaartAi(d,{wanneer:d.fase === 'U'})).join('')}</div></div>` : ''}
       ${loopt.length ? `<p class="leeg loopt">Blijven oefenen: ${loopt.map(t => `<button type="button" data-act="thema" data-lijn="${li.id}" data-id="${t.id}">${esc(t.label)}</button>`).join(', ')}</p>` : ''}</section>`;
   }).join('');
 
   return `${stapper('lj', st.lj, telt)}
-    <div class="lj-kop"><div><h2>${L.label}</h2><p>${L.leeftijd} · fase ${L.fase} · ${aantal(telt(L.id))}</p></div>
+    <div class="lj-kop"><div><h2>${fase ? 'Fase ' + fase : L.label}</h2><p>${fase ? `${jarenTekst(jaren.map(lj))} · ${L.leeftijd.replace(' jaar','').split('–')[0]}–${laatste.leeftijd.replace(' jaar','').split('–').pop()} jaar` : `${L.leeftijd} · fase ${L.fase}`} · ${aantal(jaren.reduce((n,j) => n + telt(j), 0))}</p></div>
       <div class="lj-opties"><label class="vink"><input type="checkbox" data-act="extra" ${st.extra ? 'checked' : ''}> Ondersteuning en verdieping</label>
       <label class="vink"><input type="checkbox" data-act="aiToon" ${st.ai ? 'checked' : ''}> AI-leerlijn</label>${AI_LEGENDE}</div></div>
     <div class="kolommen ${lijnen.length === 1 ? 'een' : ''}" style="--k:${lijnen.length}">${vakken}</div>`;
@@ -665,7 +673,7 @@ document.addEventListener('digiplan:beheer', e => {
 });
 
 st.beheer = Digiplan.beheer;
-if(!lj(st.lj)) st.lj = 'L1';
+if(!lj(st.lj) && !faseVan(st.lj)) st.lj = 'L1';
 herbouw();
 leesAdres();
 toon();

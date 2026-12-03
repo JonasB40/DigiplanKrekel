@@ -98,6 +98,11 @@ section h3 .ai-teken,.ai-legende .ai-teken{margin-left:0;margin-right:3px}
 .stapper button[aria-pressed=true]{background:var(--dp-blauw2);border-color:var(--dp-blauw2)}
 .stapper button[aria-pressed=true] b{color:#fff}
 .stapper button[aria-pressed=true] small{color:#dbe7f2}
+/* 'Fase 1' als knop: de hele fase tonen */
+.stapper button.fase{flex:none;min-width:0;border-color:transparent;background:none;padding:6px 8px;border-radius:10px;font-size:15px;font-weight:700;color:var(--dp-blauw2)}
+.stapper button.fase:hover{background:#fff;border-color:var(--dp-tegel-rand)}
+.stapper button.fase[aria-pressed=true]{background:var(--dp-blauw2);border-color:var(--dp-blauw2);color:#fff}
+.stapper fieldset.gekozen{border-color:var(--dp-blauw2);box-shadow:inset 0 0 0 1px var(--dp-blauw2)}
 .lj-kop{display:flex;align-items:center;justify-content:space-between;gap:10px 20px;flex-wrap:wrap;margin:6px 0 14px}
 .lj-kop h2{font-size:24px}
 .lj-kop p{color:var(--stil)}
@@ -351,7 +356,8 @@ section h3 .ai-teken,.ai-legende .ai-teken{margin-left:0;margin-right:3px}
   .tabs button,.lijnen button{padding:8px 13px;font-size:14px}
   .tabs,.lijnen,.stapper{max-width:100vw;scrollbar-width:none}
   .stapper{gap:7px;margin:0 -16px;padding-left:16px;padding-right:16px}
-  .stapper legend{display:none}
+  .stapper legend:not(:has(.fase)){display:none}
+  .stapper button.fase{font-size:13px;padding:6px 5px}
   .stapper button{min-width:46px}
   .ketting-wrap{grid-template-columns:minmax(0,1fr)}
   .rail{position:static;max-height:none}
