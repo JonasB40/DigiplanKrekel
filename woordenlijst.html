@@ -9,6 +9,8 @@
   <link rel="stylesheet" href="shared.css?v=3">
   <link rel="stylesheet" href="digiplan.css?v=6">
   <script src="digiplan.js?v=4" defer></script>
+  <script src="leerplandoelen/schoolkettingen-data.js?v=5"></script>
+  <script src="leerplandoelen/namen-data.js?v=2"></script>
   <style>
     :root {
       --accent: #2563a8;
@@ -186,6 +188,7 @@
     .cat-technologie  { background: #1D9E75; }
     .cat-programmeren { background: #BA7517; }
     .cat-media        { background: #D4537E; }
+    .cat-ai           { background: #378ADD; }
 
     .term-name { font-family: 'DM Sans', sans-serif; font-size: 0.96rem; font-weight: 600; color: var(--dark); flex: 1; }
     .term-actions { display: flex; align-items: center; gap: 7px; }
@@ -207,6 +210,27 @@
     .pill-technologie  { background: #E1F5EE; color: #085041; }
     .pill-programmeren { background: #FAEEDA; color: #633806; }
     .pill-media        { background: #FBEAF0; color: #72243E; }
+    .pill-ai           { background: #E6F1FB; color: #0C447C; }
+
+    /* Thema AI: begrippen buiten het leerplan, bij de AI-leerlijn van de school */
+    .tag-eigen {
+      font-size: 0.74rem; font-weight: 500; font-style: italic; white-space: nowrap;
+      font-family: 'DM Sans', sans-serif; color: var(--muted);
+    }
+    .ai-noot, .ai-banner {
+      background: #E6F1FB; color: #0C447C; font-family: 'DM Sans', sans-serif; line-height: 1.6;
+    }
+    .ai-noot { border-left: 3px solid #378ADD; border-radius: 0 8px 8px 0; padding: 9px 13px; margin-bottom: 14px; font-size: 0.9rem; }
+    .ai-banner { border: 1px solid #B5D4F4; border-radius: var(--radius); padding: 12px 16px; margin-bottom: 20px; font-size: 0.93rem; }
+    .ai-noot p, .ai-banner p { margin: 0; }
+    .ai-noot a, .ai-banner a { color: #0C447C; text-decoration: underline; text-underline-offset: 2px; }
+    .ai-doelen { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; margin-top: 7px !important; }
+    .ai-doelen a {
+      text-decoration: none; background: white; border: 1px solid #B5D4F4; border-radius: 20px;
+      padding: 2px 10px; font-size: 0.84rem;
+    }
+    .ai-doelen a:hover { border-color: #378ADD; background: #F5F9FE; }
+    .ai-doelen a b { margin-right: 4px; }
 
     .chevron { font-size: 0.82rem; color: var(--muted); transition: transform 0.3s cubic-bezier(0.4,0,0.2,1); flex-shrink: 0; }
     .term-card.open .chevron { transform: rotate(180deg); }
@@ -354,7 +378,7 @@
       .alpha-btn { width: 31px; height: 29px; font-size: 0.82rem; }
       .term-body { flex-direction: column; }
       .term-body-img { width: 100%; height: 145px; }
-      .cat-pill { display: none; }
+      .cat-pill, .tag-eigen { display: none; }
     }
   </style>
 </head>
@@ -366,7 +390,7 @@
   <div class="page-header-inner">
     <div class="page-header-label">Woordenlijst · Digitale competenties</div>
     <h1>Woordenlijst</h1>
-    <p>Begrippen uit het vernieuwde leerplan digitale competenties — helder uitgelegd voor leerkracht én kind.</p>
+    <p>Begrippen uit het vernieuwde leerplan digitale competenties — helder uitgelegd voor leerkracht én kind. Het thema AI bevat ook begrippen die niet uit het leerplan komen: zij horen bij de AI-leerlijn van de school.</p>
     <div class="kop-acties"><button type="button" class="kop-knop hoofd i-plus" onclick="openModal()">Begrip toevoegen</button></div>
   </div>
 </div>
@@ -392,6 +416,7 @@
       <button class="cat-filter-btn"        data-cat="technologie"  onclick="setCat(this,'technologie')"><span class="cat-dot cat-technologie"></span>Technologie</button>
       <button class="cat-filter-btn"        data-cat="programmeren" onclick="setCat(this,'programmeren')"><span class="cat-dot cat-programmeren"></span>Programmeren</button>
       <button class="cat-filter-btn"        data-cat="media"        onclick="setCat(this,'media')"><span class="cat-dot cat-media"></span>Media</button>
+      <button class="cat-filter-btn"        data-cat="ai"           onclick="setCat(this,'ai')" title="Begrippen bij de AI-leerlijn van de school, niet uit het leerplan"><span class="cat-dot cat-ai"></span>AI</button>
     </div><span class="result-count" id="resultCount"></span></div>
   </div>
 </div>
@@ -405,6 +430,9 @@
         <button class="fav-clear" onclick="clearAllFavs()">Alles wissen</button>
       </div>
       <div class="fav-chips" id="favChips"></div>
+    </div>
+    <div class="ai-banner" id="aiBanner" hidden>
+      <p>🤖 <b>Thema AI: niet uit het leerplan.</b> Deze begrippen staan niet in het leerplan digitale competenties. Ze horen bij de <a href="leerplandoelen/index.html#opbouw/ai">AI-leerlijn van de school</a>: bij elk begrip zie je met welke AI-doelen het samenhangt. Begrippen als artificiële intelligentie, taalmodel, prompt en deepfake komen wel uit het leerplan en staan bij hun eigen thema.</p>
     </div>
     <div id="termList"></div>
     <div class="no-results" id="noResults">
@@ -432,6 +460,7 @@
         <option value="technologie">💻 Technologie & hardware</option>
         <option value="programmeren">⚙️ Programmeren & logica</option>
         <option value="media">📺 Media & communicatie</option>
+        <option value="ai">🤖 AI (niet uit het leerplan)</option>
       </select>
     </div>
     <div class="form-group">
@@ -477,7 +506,8 @@ const catLabels = {
   veiligheid:   'Veiligheid & privacy',
   technologie:  'Technologie & hardware',
   programmeren: 'Programmeren & logica',
-  media:        'Media & communicatie'
+  media:        'Media & communicatie',
+  ai:           'AI'
 };
 
 const imgMap = {
@@ -571,7 +601,49 @@ const imgMap = {
   'Influencer':'https://images.unsplash.com/photo-1611162617474-5b21e879e113?w=300&q=70',
   'FOMO':'https://images.unsplash.com/photo-1611162616305-c69b3fa7fbe0?w=300&q=70',
   'Schermtijd':'https://images.unsplash.com/photo-1498050108023-c5249f4df085?w=300&q=70',
-  'GDPR':'https://images.unsplash.com/photo-1563013544-824ae1b704d3?w=300&q=70'
+  'GDPR':'https://images.unsplash.com/photo-1563013544-824ae1b704d3?w=300&q=70',
+  // thema AI
+  'Generatieve AI':'https://images.unsplash.com/photo-1694903089438-bf28d4697d9a?w=300&q=70',
+  'AI-model':'https://images.unsplash.com/photo-1674027444485-cec3da58eef4?w=300&q=70',
+  'Chatbot':'https://images.unsplash.com/photo-1684369175833-4b445ad6bfb5?w=300&q=70',
+  'Microsoft Copilot':'https://images.unsplash.com/photo-1662947036644-ecfde1221ac7?w=300&q=70',
+  'Trainingsdata':'https://images.unsplash.com/photo-1705484229341-4f7f7519b718?w=300&q=70',
+  'Hallucinatie':'https://images.unsplash.com/photo-1763394157642-6e47e38426f8?w=300&q=70',
+  'Multimodaal':'https://images.unsplash.com/photo-1716637644831-e046c73be197?w=300&q=70',
+  'Geheugen van een chatbot':'https://images.unsplash.com/photo-1580934174026-8142803ebb5b?w=300&q=70',
+  'Beeldgenerator':'https://images.unsplash.com/photo-1705249190144-19d7b6d28574?w=300&q=70',
+  'Video-AI':'https://images.unsplash.com/photo-1612548403247-aa2873e9422d?w=300&q=70',
+  'Spraakmodus':'https://images.unsplash.com/photo-1485579149621-3123dd979885?w=300&q=70',
+  'AI-detectie':'https://images.unsplash.com/photo-1586769852836-bc069f19e1b6?w=300&q=70',
+  'ChatGPT':'https://images.unsplash.com/photo-1762340277380-04c2c30d0ef8?w=300&q=70',
+  'Gemini':'https://images.unsplash.com/photo-1764601842167-ba701eed47f5?w=300&q=70',
+  'Claude':'https://images.unsplash.com/photo-1781324121777-4d776675bad8?w=300&q=70',
+  'Token':'https://images.unsplash.com/photo-1583334648584-6c2ba1fb41cd?w=300&q=70',
+  'Contextvenster (context window)':'https://images.unsplash.com/photo-1562240020-ce31ccb0fa7d?w=300&q=70',
+  'Gratis of betaalde AI':'https://images.unsplash.com/photo-1773065763350-563c0125127a?w=300&q=70',
+  'Tijdelijke chat':'https://images.unsplash.com/photo-1518281361980-b26bfd556770?w=300&q=70',
+  'AI Act (Europese AI-wet)':'https://images.unsplash.com/photo-1594810205183-18a8b0ce6c13?w=300&q=70',
+  'AI-geletterdheid':'https://images.unsplash.com/photo-1758685733907-42e9651721f5?w=300&q=70',
+  'Trainen op je gegevens':'https://images.unsplash.com/photo-1584433144859-1fc3ab64a957?w=300&q=70',
+  'Bias (vooroordeel)':'https://images.unsplash.com/photo-1587740896339-96a76170508d?w=300&q=70',
+  'Anonimiseren':'https://images.unsplash.com/photo-1571907483086-3c0ea40cc16d?w=300&q=70',
+  'Instructies voor een chatbot':'https://images.unsplash.com/photo-1768055105012-4c53791b2877?w=300&q=70',
+  'Project in een chatbot':'https://images.unsplash.com/photo-1583521214690-73421a1829a9?w=300&q=70',
+  'Eigen assistent':'https://images.unsplash.com/photo-1534723328310-e82dad3ee43f?w=300&q=70',
+  'Gemini Notebook (vroeger NotebookLM)':'https://images.unsplash.com/photo-1761322572550-967ea8c0bfd9?w=300&q=70',
+  'Denkmodel':'https://images.unsplash.com/photo-1620662831351-9f68f76d0b9a?w=300&q=70',
+  'Zoeken op het web':'https://images.unsplash.com/photo-1516382799247-87df95d790b7?w=300&q=70',
+  'Deep research':'https://images.unsplash.com/photo-1532012197267-da84d127e765?w=300&q=70',
+  'Canvas of artifact':'https://images.unsplash.com/photo-1769731738826-a51acd5bddc7?w=300&q=70',
+  'Connector':'https://images.unsplash.com/photo-1595756630452-736bc8ef3693?w=300&q=70',
+  'MCP (Model Context Protocol)':'https://images.unsplash.com/photo-1760376789487-994070337c76?w=300&q=70',
+  'API (programmeerinterface)':'https://images.unsplash.com/photo-1636116524330-e1b72e090f48?w=300&q=70',
+  'AI-agent':'https://images.unsplash.com/photo-1644165918597-f182dc5e43f8?w=300&q=70',
+  'Skill':'https://images.unsplash.com/photo-1426927308491-6380b6a9936f?w=300&q=70',
+  'Plugin':'https://images.unsplash.com/photo-1610056494071-9373f12bf769?w=300&q=70',
+  'Geplande taak':'https://images.unsplash.com/photo-1633526543814-9718c8922b7a?w=300&q=70',
+  'Vibe coding':'https://images.unsplash.com/photo-1607799279861-4dd421887fb3?w=300&q=70',
+  'ChatGPT Work':'https://images.unsplash.com/photo-1773332598413-a6d5279d1ae8?w=300&q=70'
 };
 
 let terms = [
@@ -665,7 +737,49 @@ let terms = [
   {name:"Influencer",cat:"media",teacher:"Een influencer is iemand met veel volgers op sociale media die invloed heeft op wat anderen denken, doen of kopen. Influencers worden vaak betaald om producten te tonen, en hun beelden zijn niet altijd hoe het echt is.",child:"Een influencer is iemand die door veel mensen gevolgd wordt op sociale media. Soms krijgt die persoon geld om iets te tonen. Wat je ziet, is niet altijd hoe het echt is."},
   {name:"FOMO",cat:"maatschappij",teacher:"FOMO (fear of missing out) is de angst om iets te missen van wat anderen online doen of delen. Het kan ervoor zorgen dat je telkens opnieuw je scherm controleert en je onzeker voelt over je eigen leven.",child:"FOMO is bang zijn dat je iets mist als je niet online bent. Leg je scherm gerust even weg: je mist minder dan je denkt."},
   {name:"Schermtijd",cat:"maatschappij",teacher:"Schermtijd is de tijd die je aan een scherm doorbrengt. Veel schermtijd kan leiden tot vermoeidheid, afleiding, een slechte houding en slaapproblemen, zeker vlak voor het slapengaan.",child:"Schermtijd is hoelang je naar een scherm kijkt. Van te lang kijken word je moe, en je kunt er pijn van krijgen in je nek of duimen. Neem dus af en toe een pauze!"},
-  {name:"GDPR",cat:"veiligheid",teacher:"De GDPR (in het Nederlands AVG, Algemene Verordening Gegevensbescherming) is de Europese privacywet. Ze bepaalt wanneer en hoe organisaties persoonlijke gegevens mogen gebruiken en geeft mensen rechten over hun eigen gegevens. De vraag om cookies te aanvaarden hangt hiermee samen.",child:"De GDPR is een wet die jouw persoonlijke gegevens beschermt. Bedrijven en scholen mogen je naam, foto of adres niet zomaar gebruiken."}
+  {name:"GDPR",cat:"veiligheid",teacher:"De GDPR (in het Nederlands AVG, Algemene Verordening Gegevensbescherming) is de Europese privacywet. Ze bepaalt wanneer en hoe organisaties persoonlijke gegevens mogen gebruiken en geeft mensen rechten over hun eigen gegevens. De vraag om cookies te aanvaarden hangt hiermee samen.",child:"De GDPR is een wet die jouw persoonlijke gegevens beschermt. Bedrijven en scholen mogen je naam, foto of adres niet zomaar gebruiken."},
+  // thema AI: niet uit het leerplan, wel bij de AI-leerlijn van de school (doelen: codes uit leerplandoelen/schoolkettingen-data.js)
+  {name:"Generatieve AI",cat:"ai",teacher:"Generatieve AI is artificiële intelligentie die zelf nieuwe inhoud maakt: tekst, beelden, muziek, stemmen of video. Ze doet dat op basis van patronen uit enorm veel voorbeelden. Daarin verschilt ze van smalle AI, die één vaste taak uitvoert, zoals een gezicht herkennen of een tekst vertalen. Chatbots zoals Microsoft Copilot zijn generatieve AI.",child:"Generatieve AI is een computerprogramma dat zelf iets nieuws maakt, zoals een tekst, een tekening of een liedje. Het heeft eerst heel veel voorbeelden bekeken en maakt daarna iets dat erop lijkt.",doelen:["AI-U.2","AI-2.2"]},
+  {name:"AI-model",cat:"ai",teacher:"Een AI-model is het eigenlijke 'brein' achter een AI-tool: een programma dat tijdens de training patronen geleerd heeft uit een grote verzameling voorbeelden, de dataset. Eén tool kan verschillende modellen gebruiken, en nieuwere modellen zijn vaak sterker of sneller. Wat een model kan, hangt af van de gegevens waarmee het getraind is.",child:"Een AI-model is het slimme deel binnenin een AI-programma. Het heeft geleerd van heel veel voorbeelden, zoals jij iets leert door vaak te oefenen.",doelen:["AI-U.5","AI-3.1"]},
+  {name:"Chatbot",cat:"ai",teacher:"Een chatbot is een programma waarmee je een gesprek voert door vragen te typen of in te spreken. AI-chatbots zoals Microsoft Copilot, ChatGPT of Gemini gebruiken een taalmodel en antwoorden in gewone taal. Hun antwoorden klinken vaak heel zeker, maar zijn niet altijd juist: nakijken blijft nodig.",child:"Een chatbot is een computerprogramma waarmee je kunt chatten. Jij typt een vraag en het programma typt een antwoord terug. Het is geen mens, en het kan zich vergissen.",doelen:["AI-3.4","AI-3.2"]},
+  {name:"Microsoft Copilot",cat:"ai",teacher:"Microsoft Copilot is de AI-chatbot van Microsoft en de AI-tool die onze school gebruikt. Wie aanmeldt met het Office 365-account van de school, werkt met de gegevensbescherming van dat schoolaccount. Copilot kan vragen beantwoorden, teksten schrijven en samenvatten, beelden maken en helpen in Word, Outlook en Teams.",child:"Copilot is de AI-chatbot van Microsoft die we op school gebruiken. Je stelt een vraag en krijgt een antwoord. Op school gebruik je Copilot alleen als je juf of meester dat vraagt.",doelen:["AI-3.4","AI-4.4"]},
+  {name:"Trainingsdata",cat:"ai",teacher:"Trainingsdata of de dataset zijn alle voorbeelden waarmee een AI-model getraind wordt: teksten, foto's, geluiden of andere gegevens. Het model haalt er patronen uit. Ontbreken er voorbeelden of zijn ze eenzijdig, dan neemt het model die gaten en vooroordelen over.",child:"Trainingsdata zijn alle voorbeelden waarvan een AI leert. Wil je een computer katten leren herkennen, dan toon je hem duizenden foto's van katten.",doelen:["AI-2.3","AI-U.5"]},
+  {name:"Hallucinatie",cat:"ai",teacher:"Een hallucinatie is een antwoord van een AI-tool dat overtuigend klinkt, maar verzonnen of fout is, zoals een bron die niet bestaat, een foute datum of een verkeerd citaat. Een taalmodel voorspelt welke woorden waarschijnlijk volgen en controleert niet zelf of iets waar is. Kijk AI-antwoorden daarom altijd na in een betrouwbare bron.",child:"Een hallucinatie is wanneer een AI iets verzint en het toch heel zeker vertelt. Daarom kijk je altijd na of klopt wat de AI zegt.",doelen:["AI-3.2","AI-4.3","AI-U.5"]},
+  {name:"Multimodaal",cat:"ai",teacher:"Een multimodale AI werkt met verschillende soorten informatie tegelijk: tekst, beeld, geluid en soms video. Je kunt bijvoorbeeld een foto tonen en er een vraag over stellen, of een gesprek voeren met je stem. Wie een foto of opname deelt, deelt wel meer gegevens: let op wie en wat erop staat.",child:"Multimodaal betekent dat een AI niet alleen tekst begrijpt, maar ook foto's en geluid. Je kunt een foto van een plant tonen en vragen welke plant het is.",doelen:["AI-3.3","AI-3.5"]},
+  {name:"Geheugen van een chatbot",cat:"ai",teacher:"Sommige chatbots hebben een geheugen: ze onthouden dingen uit vorige gesprekken, zoals je naam, je werk of je voorkeuren, en gebruiken die in nieuwe gesprekken. Dat is handig, maar persoonlijke informatie blijft zo bewaard. Meestal kun je het geheugen bekijken, wissen of uitzetten in de instellingen.",child:"Sommige chatbots onthouden wat je hun eerder vertelde. Vertel een chatbot daarom nooit je naam, je adres of andere geheimen.",doelen:["AI-3.5"]},
+  {name:"Beeldgenerator",cat:"ai",teacher:"Een beeldgenerator is een AI-tool die op basis van een tekstopdracht, de prompt, een nieuwe afbeelding maakt, bijvoorbeeld 'een giraf op een fiets in de regen'. Zo'n beeld kan er heel echt uitzien. Ook voor AI-beelden gelden afspraken rond portretrecht, auteursrecht en respect: maak geen beelden van echte personen zonder hun toestemming.",child:"Een beeldgenerator is een AI die een tekening of foto maakt van wat jij beschrijft. Typ 'een kat met een hoed' en je krijgt een plaatje. Dat plaatje is gemaakt, het is geen echte foto.",doelen:["AI-3.3","AI-1.2","AI-4.5"]},
+  {name:"Video-AI",cat:"ai",teacher:"Video-AI maakt of bewerkt filmpjes op basis van een tekst, een foto of een ander filmpje. De beelden worden steeds echter, waardoor het moeilijker wordt om echt en gemaakt van elkaar te onderscheiden. Dezelfde techniek wordt gebruikt voor deepfakes.",child:"Video-AI maakt filmpjes met de computer. Het lijkt soms echt gefilmd, maar alles is door een computer gemaakt.",doelen:["AI-3.3","AI-2.2"]},
+  {name:"Spraakmodus",cat:"ai",teacher:"In de spraakmodus praat je met een AI-chatbot in plaats van te typen, en antwoordt de chatbot met een stem. Het gesprek voelt daardoor heel natuurlijk, bijna alsof je met een mens spreekt. Het blijft een computerprogramma: de stem is gemaakt en wat je zegt, wordt verwerkt zoals getypte tekst.",child:"In de spraakmodus praat je met de AI en praat de AI terug, zoals aan de telefoon. Het klinkt als een mens, maar het is een computerstem.",doelen:["AI-1.1","AI-3.3"]},
+  {name:"AI-detectie",cat:"ai",teacher:"AI-detectie is nagaan of een tekst, beeld of geluid door AI gemaakt is. Er bestaan tools die dat proberen, maar ze zijn niet betrouwbaar: ze missen AI-teksten en wijzen soms ten onrechte een echte schrijver aan. Zelf goed kijken, bronnen vergelijken en het gesprek met de leerling aangaan werkt beter dan blind vertrouwen op een detector.",child:"AI-detectie is speuren of iets door een AI gemaakt is. Let op vreemde details, zoals een hand met zes vingers, en vraag je af wie het gemaakt heeft.",doelen:["AI-2.2","AI-3.3","AI-4.3"]},
+  {name:"ChatGPT",cat:"ai",teacher:"ChatGPT is een bekende AI-chatbot van het Amerikaanse bedrijf OpenAI, met een gratis en een betaalde versie. ChatGPT is niet bedoeld voor kinderen jonger dan 13 jaar. Op school gebruiken we Microsoft Copilot.",child:"ChatGPT is een AI-chatbot van het bedrijf OpenAI. Veel mensen gebruiken het, maar het is niet voor kinderen jonger dan 13 jaar.",doelen:["AI-4.2","AI-4.6"]},
+  {name:"Gemini",cat:"ai",teacher:"Gemini is de AI-chatbot van Google. Hij zit ook verwerkt in andere diensten van Google, zoals de zoekmachine, Gmail en Android-smartphones. Zoals bij elke chatbot hangen de antwoorden af van de keuzes van het bedrijf en van de gegevens waarmee het model getraind is.",child:"Gemini is de AI-chatbot van Google. Je vindt hem op veel smartphones en in de zoekmachine van Google.",doelen:["AI-4.2","AI-4.6"]},
+  {name:"Claude",cat:"ai",teacher:"Claude is een AI-chatbot van het Amerikaanse bedrijf Anthropic. Hij wordt veel gebruikt om teksten te schrijven en te analyseren en om te programmeren. Claude is bedoeld voor volwassenen.",child:"Claude is een AI-chatbot van het bedrijf Anthropic. Hij is gemaakt voor volwassenen.",doelen:["AI-4.2","AI-4.6"]},
+  {name:"Token",cat:"ai",teacher:"Een token is een stukje tekst waarmee een taalmodel rekent: een kort woord, een deel van een lang woord of een leesteken. Een AI-model leest en schrijft tekst token per token en voorspelt telkens welk token het meest waarschijnlijk volgt. Hoeveel een chatbot in één keer aankan en wat betaald gebruik kost, wordt vaak in tokens uitgedrukt.",child:"Een token is een stukje van een woord. Een AI knipt zinnen in kleine stukjes en raadt telkens welk stukje erna komt.",doelen:["AI-4.1","AI-U.5"]},
+  {name:"Contextvenster (context window)",cat:"ai",teacher:"Het contextvenster is de hoeveelheid tekst die een AI-model in één gesprek tegelijk kan overzien: je vragen, de antwoorden en de bestanden die je toevoegt. Wordt een gesprek te lang, dan raakt de chatbot het begin kwijt. Een nieuw gesprek starten met een korte samenvatting helpt dan.",child:"Het contextvenster is hoeveel een chatbot tegelijk kan onthouden in één gesprek. Wordt het gesprek heel lang, dan vergeet hij wat je in het begin vertelde.",doelen:["AI-4.4","AI-U.1"]},
+  {name:"Gratis of betaalde AI",cat:"ai",teacher:"Veel AI-tools hebben een gratis en een betaalde versie. Een betaalde versie geeft meestal toegang tot sterkere modellen, meer gebruik per dag en extra functies. Lees bij gratis versies de voorwaarden: soms worden je gesprekken gebruikt om de AI verder te trainen. Een schoolaccount heeft vaak betere afspraken over privacy.",child:"Sommige AI-programma's zijn gratis, voor andere moet je betalen. Gratis betekent niet altijd dat je niets geeft: soms betaal je met je gegevens.",doelen:["AI-3.5","AI-4.6"]},
+  {name:"Tijdelijke chat",cat:"ai",teacher:"Een tijdelijke chat is een gesprek met een chatbot dat niet in je geschiedenis bewaard wordt en niet in het geheugen van de chatbot terechtkomt. Bij sommige tools wordt het ook niet gebruikt om de AI te trainen. Handig voor een eenmalige vraag, maar ook dan deel je beter geen persoonlijke gegevens.",child:"Een tijdelijke chat is een gesprek dat de chatbot daarna weggooit, zoals een krijtbord dat je uitveegt. Toch vertel je ook daar geen geheimen.",doelen:["AI-3.5"]},
+  {name:"AI Act (Europese AI-wet)",cat:"ai",teacher:"De AI Act is de Europese wet over artificiële intelligentie. Ze deelt AI-toepassingen in volgens hun risico: sommige zijn verboden, voor risicovolle toepassingen gelden strenge regels, en wie met AI beelden of teksten maakt die echt lijken, moet dat in bepaalde gevallen duidelijk maken. De wet vraagt ook dat organisaties, zoals scholen, zorgen voor voldoende AI-geletterdheid bij wie met AI werkt. Ze geldt sinds 2024 en wordt stap voor stap ingevoerd.",child:"De AI Act is een wet van Europa met regels voor AI. Zo moeten mensen bijvoorbeeld kunnen weten wanneer iets door een AI gemaakt is.",doelen:["AI-4.5","AI-4.6"]},
+  {name:"AI-geletterdheid",cat:"ai",teacher:"AI-geletterdheid is de kennis en vaardigheid om AI verstandig, kritisch en veilig te gebruiken: weten wat AI is en hoe ze werkt, haar antwoorden beoordelen, er duidelijke opdrachten aan geven en de risico's kennen. De Europese AI Act vraagt organisaties om daar werk van te maken. Voor de leerlingen werkt de AI-leerlijn van de school dit stap voor stap uit, van de kleuterklas tot het 6de leerjaar.",child:"AI-geletterdheid betekent dat je weet wat AI is, hoe je ze slim gebruikt en wanneer je beter zelf nadenkt.",doelen:[]},
+  {name:"Trainen op je gegevens",cat:"ai",teacher:"Sommige AI-bedrijven gebruiken de gesprekken, bestanden en foto's van hun gebruikers om hun modellen verder te trainen. Wat je in een chatbot typt, kan zo deel worden van de trainingsdata. In de instellingen kun je dat vaak uitzetten. Bij Microsoft Copilot met het schoolaccount worden je gesprekken volgens Microsoft niet gebruikt om de AI te trainen.",child:"Wat je aan een AI vertelt, kan het bedrijf gebruiken om zijn AI slimmer te maken. Daarom typ je nooit je naam of adres in een AI en stuur je geen foto's van jezelf.",doelen:["AI-3.5","AI-U.5"]},
+  {name:"Bias (vooroordeel)",cat:"ai",teacher:"Bias is een vooroordeel of een scheefgetrokken beeld in de antwoorden van AI. Het ontstaat omdat AI leert uit menselijke gegevens, en daar zitten vooroordelen en gaten in. Vraag je een beeldgenerator om 'een dokter', dan krijg je bijvoorbeeld vaak een man te zien. Wie bias herkent, bekijkt AI-antwoorden kritischer.",child:"Bias betekent dat een AI niet eerlijk naar iedereen kijkt, omdat ze geleerd heeft van voorbeelden die niet eerlijk verdeeld waren. Vraag je een tekening van een dokter, dan tekent ze bijvoorbeeld bijna altijd een man.",doelen:["AI-U.3","AI-4.6"]},
+  {name:"Anonimiseren",cat:"ai",teacher:"Anonimiseren is persoonlijke gegevens uit een tekst of bestand weghalen of vervangen voor je het met een AI-tool deelt, zodat niemand nog te herkennen is. Vervang namen door 'leerling A', laat adressen, geboortedata en klasnamen weg en gebruik geen foto's waarop iemand herkenbaar is. Voor leerlingverslagen en verslagen van oudercontacten is dat een must.",child:"Anonimiseren betekent dat je namen en andere persoonlijke dingen weglaat, zodat niemand weet over wie het gaat. In plaats van 'Emma' schrijf je bijvoorbeeld 'een meisje'.",doelen:["AI-3.5"]},
+  {name:"Instructies voor een chatbot",cat:"ai",teacher:"Met instructies geef je een chatbot vaste afspraken mee die hij in elk gesprek toepast, bijvoorbeeld: 'Ik ben leerkracht in een Vlaamse basisschool. Antwoord in eenvoudig Nederlands.' Zo hoef je die uitleg niet telkens te herhalen.",child:"Instructies zijn vaste afspraken die je één keer aan een chatbot geeft, zoals 'antwoord altijd in korte zinnen'. De chatbot houdt zich er dan in elk gesprek aan.",doelen:["AI-U.1"],lk:true},
+  {name:"Project in een chatbot",cat:"ai",teacher:"Een project is een aparte werkruimte in een chatbot waarin je gesprekken, bestanden en instructies rond één onderwerp samenbrengt, bijvoorbeeld de schoolreis van het 4de leerjaar. Elk nieuw gesprek in het project kent dan meteen de achtergrond. Voeg geen bestanden met persoonsgegevens van leerlingen toe.",child:"Een project is een soort map in een chatbot waarin je alles over één onderwerp samen bewaart.",doelen:[],lk:true},
+  {name:"Eigen assistent",cat:"ai",teacher:"Een eigen assistent is een chatbot die je vooraf instelt met instructies en eventueel bestanden, voor één bepaalde taak. Voorbeelden zijn een GPT in ChatGPT, een Gem in Gemini of een agent in Microsoft Copilot. Zo maak je bijvoorbeeld een assistent die leesteksten herschrijft op het niveau van je klas.",child:"Een eigen assistent is een chatbot die iemand speciaal voor één taak heeft ingesteld, bijvoorbeeld om leesteksten makkelijker te maken.",doelen:[],lk:true},
+  {name:"Gemini Notebook (vroeger NotebookLM)",cat:"ai",teacher:"Gemini Notebook, vroeger NotebookLM, is een AI-tool van Google die werkt met de bronnen die jij toevoegt, zoals pdf's, websites of video's. Je kunt er vragen over stellen en er samenvattingen of een gesproken overzicht van laten maken. Omdat de antwoorden naar je eigen bronnen verwijzen, zijn ze makkelijker na te kijken.",child:"Dit is een AI-programma dat leest wat jij het geeft, zoals een tekst of een filmpje. Daarna beantwoordt het vragen over die tekst.",doelen:["AI-4.3"],lk:true},
+  {name:"Denkmodel",cat:"ai",teacher:"Een denkmodel of redeneermodel is een AI-model dat eerst stap voor stap 'nadenkt' voor het antwoordt. Het doet er langer over, maar is sterker in rekenen, logica, plannen en ingewikkelde vragen. Voor een snelle, eenvoudige vraag volstaat een gewoon model meestal.",child:"Een denkmodel is een AI die eerst even nadenkt voor ze antwoordt, zoals jij een moeilijke rekenopgave stap voor stap uitwerkt.",doelen:[],lk:true},
+  {name:"Zoeken op het web",cat:"ai",teacher:"Met de functie zoeken op het web zoekt een chatbot zelf actuele informatie op het internet en vermeldt hij de bronnen die hij gebruikte. Zonder die functie antwoordt de chatbot enkel vanuit wat hij tijdens zijn training leerde, en dat kan verouderd zijn. Open de bronnen zelf: een chatbot kan een bron ook verkeerd samenvatten.",child:"Sommige chatbots kunnen zelf iets opzoeken op het internet. Ze tonen dan waar ze het gevonden hebben, zodat je het kunt nakijken.",doelen:["AI-4.3"],lk:true},
+  {name:"Deep research",cat:"ai",teacher:"Deep research is een functie waarbij een chatbot zelfstandig tientallen bronnen opzoekt, leest en vergelijkt, en daarna een uitgebreid verslag met bronvermelding schrijft. Dat duurt enkele minuten. Het resultaat is een goed vertrekpunt, maar geen eindproduct: lees de belangrijkste bronnen zelf na.",child:"Bij deep research zoekt een AI lang en grondig informatie op en schrijft er daarna een verslag over.",doelen:["AI-4.3"],lk:true},
+  {name:"Canvas of artifact",cat:"ai",teacher:"Een canvas (in ChatGPT en Gemini) of een artifact (in Claude) is een apart venster naast het gesprek waarin de chatbot een tekst, document of stukje code maakt. Je past dat werk daar rechtstreeks aan of laat het gericht bijwerken, zonder dat alles opnieuw in het gesprek moet.",child:"Een canvas is een apart blad naast het gesprek, waarop de AI een tekst maakt die je daarna samen kunt verbeteren.",doelen:[],lk:true},
+  {name:"Connector",cat:"ai",teacher:"Een connector koppelt een chatbot aan een andere dienst, zoals je mailbox, agenda of cloudopslag. De chatbot kan dan informatie uit die dienst opzoeken en gebruiken, bijvoorbeeld de mails van vandaag samenvatten. Koppel enkel wat nodig is: de chatbot krijgt zo toegang tot je gegevens.",child:"Een connector is een verbinding tussen een chatbot en een ander programma, zoals je mailbox, zodat de chatbot daar ook in kan kijken.",doelen:["AI-3.5"],lk:true},
+  {name:"MCP (Model Context Protocol)",cat:"ai",teacher:"MCP is een open standaard om AI-tools op een vaste manier te verbinden met andere programma's en gegevensbronnen. Vergelijk het met een usb-aansluiting: één soort stekker waarmee veel verschillende toestellen werken. Veel connectoren gebruiken MCP achter de schermen.",child:"MCP is een afspraak waardoor AI-programma's met andere programma's kunnen praten, zoals een stekker die in veel verschillende toestellen past.",doelen:[],lk:true},
+  {name:"API (programmeerinterface)",cat:"ai",teacher:"Een API (application programming interface) is een vaste manier waarop computerprogramma's met elkaar communiceren. Via de API van een AI-bedrijf kunnen andere apps en websites een AI-model gebruiken. Zo zit er in heel wat apps AI verwerkt zonder dat je het merkt.",child:"Een API is een soort loket waar het ene computerprogramma iets kan vragen aan een ander programma. Zo kan een app bijvoorbeeld een AI gebruiken.",doelen:["AI-4.2"],lk:true},
+  {name:"AI-agent",cat:"ai",teacher:"Een AI-agent is een AI die niet alleen antwoordt, maar zelf stappen zet om een taak uit te voeren: informatie opzoeken, bestanden openen, iets invullen of een document maken. Jij geeft het doel, de agent bepaalt de tussenstappen. Hou zelf de controle: laat een agent enkel aan de bestanden en programma's die hij echt nodig heeft, en kijk het resultaat na voor je het gebruikt.",child:"Een AI-agent is een AI die niet alleen praat, maar ook zelf dingen doet op de computer, zoals iets opzoeken of een bestand maken.",doelen:[],lk:true},
+  {name:"Skill",cat:"ai",teacher:"Een skill is een pakketje met instructies, voorbeelden en soms bestanden dat een AI-assistent leert hoe hij een bepaalde taak aanpakt, bijvoorbeeld een document opmaken in de huisstijl van de school. De assistent gebruikt de skill pas wanneer een taak erom vraagt.",child:"Een skill is een handleiding die je aan een AI geeft, zodat ze een bepaalde taak goed leert doen.",doelen:[],lk:true},
+  {name:"Plugin",cat:"ai",teacher:"Een plugin is een uitbreiding die je aan een AI-tool toevoegt om ze extra mogelijkheden te geven, bijvoorbeeld een bundel van skills, connectoren en vaste opdrachten voor één soort werk. Installeer enkel plugins van betrouwbare makers: een plugin kan toegang krijgen tot je gegevens.",child:"Een plugin is een extraatje dat je aan een programma toevoegt, zodat het meer kan, zoals een nieuw wagonnetje aan een speelgoedtrein.",doelen:[],lk:true},
+  {name:"Geplande taak",cat:"ai",teacher:"Een geplande taak is een opdracht die een AI-tool automatisch uitvoert op een vast moment, bijvoorbeeld elke maandagochtend een overzicht van je agenda en mails voor de week. Je stelt de opdracht één keer in en de AI voert ze telkens opnieuw uit. Kijk de resultaten geregeld na.",child:"Een geplande taak is een opdracht die de AI vanzelf uitvoert op een afgesproken moment, zoals een wekker die elke ochtend afgaat.",doelen:[],lk:true},
+  {name:"Vibe coding",cat:"ai",teacher:"Bij vibe coding beschrijf je in gewone taal wat een app, website of spel moet doen, en schrijft de AI de code. Je test het resultaat, zegt wat er anders moet en laat de AI het aanpassen, zonder zelf te programmeren. Zo bouw je snel iets kleins, zoals een oefentool voor de klas. Nagaan wat de code doet en of alles veilig werkt, blijft wel nodig.",child:"Bij vibe coding vertel je aan een AI wat voor spel of website je wil, en de AI schrijft de computercode voor jou.",doelen:[],lk:true},
+  {name:"ChatGPT Work",cat:"ai",teacher:"ChatGPT Work is de agentfunctie van ChatGPT. In plaats van vraag en antwoord geef je een volledige opdracht, bijvoorbeeld een verslag omzetten in een nieuwsbrief voor ouders, en ChatGPT werkt die zelfstandig af. Intussen kun je iets anders doen. Niet alle mogelijkheden zijn gratis.",child:"ChatGPT Work is een stand van ChatGPT waarin de AI een hele opdracht zelf afwerkt, in plaats van alleen een vraag te beantwoorden.",doelen:[],lk:true}
 ];
 
 let level = 'lk', activeCatFilter = 'alle', favs = new Set(), newTermName = null;
@@ -679,9 +793,10 @@ function render(filter=''){
   const q=filter.toLowerCase();
   let filtered=terms.filter(t=>{
     const mc=activeCatFilter==='alle'||t.cat===activeCatFilter;
-    const ms=!q||t.name.toLowerCase().includes(q)||t.teacher.toLowerCase().includes(q)||t.child.toLowerCase().includes(q);
+    const ms=!q||t.name.toLowerCase().includes(q)||t.teacher.toLowerCase().includes(q)||t.child.toLowerCase().includes(q)||(t.doelen||[]).some(c=>c.toLowerCase().includes(q));
     return mc&&ms;
   });
+  document.getElementById('aiBanner').hidden=activeCatFilter!=='ai';
   countEl.innerHTML=`<strong>${filtered.length}</strong> van ${terms.length} begrippen`;
   if(!filtered.length){
     noRes.style.display='block'; list.innerHTML=''; sidebar.innerHTML='';
@@ -721,6 +836,19 @@ function render(filter=''){
   renderFavPanel();
 }
 
+const AI_LEERLIJN_URL = 'leerplandoelen/index.html#opbouw/ai';
+function aiDoelLink(code){
+  const d = typeof AI_DOELEN !== 'undefined' ? AI_DOELEN.find(x => x.code === code) : null;
+  const naam = typeof KORTE_NAMEN !== 'undefined' ? KORTE_NAMEN[code] || '' : '';
+  const href = d ? AI_LEERLIJN_URL + '/' + d.themas[0] + '/' + code : AI_LEERLIJN_URL;
+  return `<a href="${href}" title="${esc(d ? d.text : code)}"><b>${code}</b>${esc(naam)}</a>`;
+}
+function aiNoot(t){
+  if(t.cat !== 'ai') return '';
+  const doelen = (t.doelen || []).map(aiDoelLink).join('');
+  return `<div class="ai-noot" onclick="event.stopPropagation()"><p><b>Niet uit het leerplan.</b> ${t.lk ? 'Vooral een begrip voor leerkrachten, als achtergrond bij' : 'Dit begrip hoort bij'} de <a href="${AI_LEERLIJN_URL}">AI-leerlijn van de school</a>.</p>${doelen ? `<p class="ai-doelen"><span>Past bij:</span>${doelen}</p>` : ''}</div>`;
+}
+
 function cardHTML(t){
   const img=imgMap[t.name]||'';
   const imgH=img
@@ -738,12 +866,13 @@ function cardHTML(t){
       <span class="term-name">${esc(t.name)}</span>
       <div class="term-actions" onclick="event.stopPropagation()">
         <button class="fav-btn ${isFav?'active':''}" onclick="toggleFav('${safen}',this)" title="${isFav?'Verwijder uit favorieten':'Voeg toe aan favorieten'}">${isFav?'⭐':'☆'}</button>
+        ${t.cat==='ai'?'<span class="tag-eigen" title="Niet uit het leerplan: hoort bij de AI-leerlijn van de school">niet uit het leerplan</span>':''}
         <span class="cat-pill pill-${t.cat}">${catLabels[t.cat]}</span>
       </div>
       <span class="chevron">▼</span>
     </div>
     <div class="term-body-wrap"><div class="term-body-inner"><div class="term-body">
-      <div class="term-body-text">${body}</div>${imgH}
+      <div class="term-body-text">${aiNoot(t)}${body}</div>${imgH}
     </div></div></div>
   </div>`;
 }

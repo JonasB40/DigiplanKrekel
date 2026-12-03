@@ -87,9 +87,11 @@ function herbouw(){
   });
 }
 
-/* ── Adres: #leerjaar/L3/ict · #opbouw/cd · #opbouw/ictdoelen/L3 (klas) · #opbouw/alle · #opbouw/cd/algo (thema open) · #kettingen/1-2 ── */
+/* ── Adres: #leerjaar/L3/ict · #opbouw/cd · #opbouw/ictdoelen/L3 (klas) · #opbouw/alle · #opbouw/cd/algo (thema open) · #kettingen/1-2
+   #opbouw/ai/kritisch/AI-3.2: thema open en het AI-doel in het detailpaneel (links vanuit de woordenlijst) ── */
+let aiUitAdres = null;
 function leesAdres(){
-  let [v,a,b] = decodeURIComponent(location.hash.slice(1)).split('/');
+  let [v,a,b,c] = decodeURIComponent(location.hash.slice(1)).split('/');
   if(v === 'spiraal') v = 'opbouw'; // oude naam
   if(!WEERGAVEN[v]) return;
   st.view = v;
@@ -100,8 +102,14 @@ function leesAdres(){
     st.lijn = l === 'alle' || balk(l) ? l : 'ict';
     st.klas = lj(b) ? b : null;
     if(b && !st.klas) st.rijen.add(bronNaam() + '-' + b);
+    aiUitAdres = st.lijn === 'ai' && c && aiDoel(c) ? c : null;
   }
   if(v === 'kettingen' && ketting(a)) st.ketting = a;
+}
+function openUitAdres(){
+  if(!aiUitAdres) return;
+  const code = aiUitAdres; aiUitAdres = null;
+  open({soort:'ai', code, lijn:aiDoel(code).eigen ? 'school' : 'ailink'});
 }
 function adres(){
   if(st.view === 'leerjaar') return `#leerjaar/${st.lj}` + (st.lijn === 'alle' ? '' : '/' + st.lijn);
@@ -648,7 +656,7 @@ document.addEventListener('click', e => {
 document.addEventListener('change', e => { if(e.target.matches('input[data-act]')) acties[e.target.dataset.act](e.target); });
 document.addEventListener('keydown', e => { if(e.key === 'Escape' && st.open && !document.querySelector('dialog[open]')) sluit(); });
 $('#zoek').addEventListener('input', e => { st.q = e.target.value.trim(); toon(); $('#inhoud').scrollTo(0,0); });
-window.addEventListener('popstate', () => { leesAdres(); toon(); });
+window.addEventListener('popstate', () => { leesAdres(); toon(); openUitAdres(); });
 
 /* ── Beheer aan en uit (code en knop: digiplan.js) ── */
 document.addEventListener('digiplan:beheer', e => {
@@ -661,3 +669,4 @@ if(!lj(st.lj)) st.lj = 'L1';
 herbouw();
 leesAdres();
 toon();
+openUitAdres();
