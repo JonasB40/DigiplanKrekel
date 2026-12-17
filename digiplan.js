@@ -16,7 +16,7 @@
       ['Pedagogisch project.html','Pedagogisch project','🌱','Kernwaarden, missie en identiteit']]},
     {id:'leerplan', label:'Leerplan', icoon:'📚', info:'wat leerlingen leren', items:[
       ['leerplandoelen/index.html','Leerplandoelen','📚','Per leerjaar, als opbouw en in kettingen'],
-      ['LeerLokaal.html','Lesfiches','📝','Een uitgewerkte les bij elk leerplandoel'],
+      ['LeerLokaal.html','Lesfiches','📝','Lessuggesties per doel, uit te werken met Copilot'],
       ['rubrics_digitale_geletterdheid.html','Rubrics','📋','Beoordelen per leerplandoel'],
       ['woordenlijst.html','Woordenlijst','📖','Begrippen voor leerkracht en kind']]},
     {id:'team', label:'Team en AI', icoon:'👥', info:'wie doet wat', items:[

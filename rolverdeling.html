@@ -8,7 +8,7 @@
   <link href="https://fonts.googleapis.com/css2?family=DM+Sans:ital,wght@0,400;0,500;0,600;0,700;1,400&family=Poppins:wght@600;700&display=swap" rel="stylesheet">
   <link rel="stylesheet" href="shared.css?v=3">
   <link rel="stylesheet" href="digiplan.css?v=6">
-  <script src="digiplan.js?v=5" defer></script>
+  <script src="digiplan.js?v=6" defer></script>
   <style>
     :root { --accent: #7c3aed; --accent-light: #ede9fe; }
 
@@ -111,6 +111,25 @@
     }
     .rol-invullen input:last-child, .rol-invullen select:last-child { margin-bottom: 0; }
 
+    .rol-wie {
+      background: #f8fafc;
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      padding: 12px 14px;
+      margin-top: 12px;
+    }
+    .rol-wie .wie-kop { font-size: 0.82rem; font-weight: 700; color: var(--muted); margin-bottom: 6px; }
+    .rol-wie .wie-rij { display: flex; justify-content: space-between; gap: 10px; font-size: 0.96rem; padding: 3px 0; color: var(--dark); }
+    .rol-wie .wie-rij b { font-weight: 600; }
+    .rol-wie .wie-uren { color: var(--muted); white-space: nowrap; }
+    .rol-wie .wie-noot { font-size: 0.88rem; color: var(--muted); font-style: italic; margin-top: 6px; line-height: 1.5; }
+    .vastgelegd { font-size: 0.9rem; color: var(--muted); margin: 0 0 4px; }
+    .team-tabel td:last-child, .team-tabel th:last-child { text-align: right; }
+    .team-tabel tfoot td { font-weight: 700; background: var(--accent-light) !important; }
+    .afspraak { background: #f8fafc; border: 1px solid var(--border); border-radius: 10px; padding: 12px 14px; }
+    .afspraak .vraag { font-size: 0.86rem; font-weight: 700; color: var(--muted); margin-bottom: 4px; }
+    .afspraak .antwoord { font-size: 0.98rem; color: var(--dark); line-height: 1.55; }
+
     .uren-badge {
       display: inline-flex;
       align-items: center;
@@ -180,7 +199,7 @@
     @media (max-width: 700px) { .taak-tabel { display: block; overflow-x: auto; } }
   </style>
 </head>
-<body data-beheer>
+<body>
 
 <div class="topbar"><a href="Digiplan.html">← Digiplan</a></div>
 
@@ -199,7 +218,8 @@
     <div class="sidebar-card">
       <div class="sidebar-title">Op deze pagina</div>
       <nav>
-        <a href="#rollen" class="active"><span class="nav-dot"></span>De 5 rollen</a>
+        <a href="#team" class="active"><span class="nav-dot"></span>Ons ICT-team</a>
+        <a href="#rollen"><span class="nav-dot"></span>De 5 rollen</a>
         <a href="#takenoverzicht"><span class="nav-dot"></span>Takenoverzicht</a>
         <a href="#vergadering"><span class="nav-dot"></span>ICT-overleg</a>
         <a href="#afspraken"><span class="nav-dot"></span>Afspraken</a>
@@ -208,26 +228,38 @@
   </aside>
 
   <!-- MAIN -->
-  <main data-beheer-velden>
+  <main>
 
     <!-- INTRO -->
     <div class="section" style="padding: 22px 28px;">
       <div class="omzendbrief-tip">
         <strong>Omzendbrief NO/2025/03</strong> beveelt aan om ICT-coördinatie te verdelen over een team met complementaire vaardigheden in plaats van alles bij één coördinator. Dat verlaagt de werkdruk en maakt het beleid duurzamer.
       </div>
-      <p class="alleen-beheer">Vul hieronder voor elke rol in wie ze opneemt en hoeveel tijd ervoor vrijgemaakt wordt. Één persoon kan meerdere rollen combineren.</p>
+    </div>
+
+    <!-- ONS ICT-TEAM -->
+    <div class="section" id="team">
+      <div class="section-label">In één oogopslag</div>
+      <h2>Ons ICT-team</h2>
+      <p class="vastgelegd" id="vastgelegd"></p>
+      <p>Wie welke rollen opneemt en hoeveel tijd daarvoor voorzien is. We vermelden functies, geen namen. Eén persoon kan meerdere rollen combineren.</p>
+      <table class="taak-tabel team-tabel">
+        <thead><tr><th style="width:30%">Functie</th><th style="width:50%">Rollen</th><th style="width:20%">Uren per maand</th></tr></thead>
+        <tbody id="teamRijen"></tbody>
+        <tfoot><tr><td colspan="2" id="teamSamen">Samen</td><td id="teamTotaal"></td></tr></tfoot>
+      </table>
     </div>
 
     <!-- DE 5 ROLLEN -->
     <div class="section" id="rollen">
-      <div class="section-label">Stap 1</div>
+      <div class="section-label">Rollen</div>
       <h2>De 5 kernrollen</h2>
-      <p class="alleen-beheer">Kies wie welke rol opneemt. Combinaties zijn mogelijk — geef dan aan hoeveel uren per week/maand per rol voorzien worden.</p>
+      <p>Per rol: de taken, wie ze opneemt en hoeveel tijd ervoor voorzien is.</p>
 
       <div class="rol-grid">
 
         <!-- ROL 1 -->
-        <div class="rol-card" style="--rol-kleur:#7c3aed; border-color:#ede9fe;">
+        <div class="rol-card" data-rol="coordinator" style="--rol-kleur:#7c3aed; border-color:#ede9fe;">
           <div class="rol-header">
             <div class="rol-icon" style="background:#ede9fe;">🎯</div>
             <div class="rol-meta">
@@ -243,19 +275,14 @@
               <li>Externe contacten: begeleiding, gemeente, leveranciers</li>
               <li>Rapportage aan directie en schoolraad</li>
               <li>ICT-team coördineren en overleg organiseren</li>
-              <li>Digiplan actueel houden (deadline sept. 2026)</li>
+              <li>Digiplan actueel houden en jaarlijks evalueren</li>
             </ul>
-            <div class="rol-invullen">
-              <label>Wie neemt deze rol op?</label>
-              <input type="text" id="r1-naam" placeholder="Naam teamlid..." />
-              <label>Uren / maand</label>
-              <input type="text" id="r1-uren" placeholder="bijv. 8u/maand" />
-            </div>
+            <div class="rol-wie"></div>
           </div>
         </div>
 
         <!-- ROL 2 -->
-        <div class="rol-card" style="--rol-kleur:#2563a8; border-color:#dbeafe;">
+        <div class="rol-card" data-rol="technisch" style="--rol-kleur:#2563a8; border-color:#dbeafe;">
           <div class="rol-header">
             <div class="rol-icon" style="background:#dbeafe;">🔧</div>
             <div class="rol-meta">
@@ -273,17 +300,12 @@
               <li>Helpdesk voor collega's bij technische problemen</li>
               <li>Defecte toestellen opvolgen en herstellen/vervangen</li>
             </ul>
-            <div class="rol-invullen">
-              <label>Wie neemt deze rol op?</label>
-              <input type="text" id="r2-naam" placeholder="Naam teamlid..." />
-              <label>Uren / maand</label>
-              <input type="text" id="r2-uren" placeholder="bijv. 6u/maand" />
-            </div>
+            <div class="rol-wie"></div>
           </div>
         </div>
 
         <!-- ROL 3 -->
-        <div class="rol-card" style="--rol-kleur:#15803d; border-color:#dcfce7;">
+        <div class="rol-card" data-rol="pedagogisch" style="--rol-kleur:#15803d; border-color:#dcfce7;">
           <div class="rol-header">
             <div class="rol-icon" style="background:#dcfce7;">🎓</div>
             <div class="rol-meta">
@@ -301,17 +323,12 @@
               <li>DigCompEdu-niveau's opvolgen per teamlid</li>
               <li>Leerlijnen ICT-vaardigheden bewaken</li>
             </ul>
-            <div class="rol-invullen">
-              <label>Wie neemt deze rol op?</label>
-              <input type="text" id="r3-naam" placeholder="Naam teamlid..." />
-              <label>Uren / maand</label>
-              <input type="text" id="r3-uren" placeholder="bijv. 6u/maand" />
-            </div>
+            <div class="rol-wie"></div>
           </div>
         </div>
 
         <!-- ROL 4 -->
-        <div class="rol-card" style="--rol-kleur:#0f766e; border-color:#ccfbf1;">
+        <div class="rol-card" data-rol="inclusie" style="--rol-kleur:#0f766e; border-color:#ccfbf1;">
           <div class="rol-header">
             <div class="rol-icon" style="background:#ccfbf1;">🤝</div>
             <div class="rol-meta">
@@ -329,17 +346,12 @@
               <li>Samenwerking met CLB en sociale diensten</li>
               <li>Rapporteren over inclusie-initiatieven (verplicht na 2027)</li>
             </ul>
-            <div class="rol-invullen">
-              <label>Wie neemt deze rol op?</label>
-              <input type="text" id="r4-naam" placeholder="Naam teamlid..." />
-              <label>Uren / maand</label>
-              <input type="text" id="r4-uren" placeholder="bijv. 3u/maand" />
-            </div>
+            <div class="rol-wie"></div>
           </div>
         </div>
 
         <!-- ROL 5 -->
-        <div class="rol-card" style="--rol-kleur:#b91c1c; border-color:#fee2e2;">
+        <div class="rol-card" data-rol="privacy" style="--rol-kleur:#b91c1c; border-color:#fee2e2;">
           <div class="rol-header">
             <div class="rol-icon" style="background:#fee2e2;">🔒</div>
             <div class="rol-meta">
@@ -363,12 +375,7 @@
               <span style="display:inline-block;font-size:0.82rem;background:#fef3c7;color:#92400e;padding:2px 8px;border-radius:999px;margin-left:6px;">⏳ in uitvoering</span><br>
               We doorlopen momenteel het <a href="https://www.vlaanderen.be/kenniscentrum-digisprong" target="_blank" rel="noopener">GRIP-stappenplan</a> van Kenniscentrum Digisprong: 6 basisstappen gespreid over 3 jaar om informatieveiligheid en privacy van leerlingen en personeel structureel te beschermen. De voortgang volgen we op via de bijhorende GRIPA-applicatie.
             </div>
-            <div class="rol-invullen">
-              <label>Wie neemt deze rol op?</label>
-              <input type="text" id="r5-naam" placeholder="Naam teamlid..." />
-              <label>Uren / maand</label>
-              <input type="text" id="r5-uren" placeholder="bijv. 3u/maand" />
-            </div>
+            <div class="rol-wie"></div>
           </div>
         </div>
 
@@ -398,25 +405,25 @@
             <td>ICT-beleidsplan opvolgen en bijwerken</td>
             <td class="rol-chip"><span class="chip-tag" style="background:#7c3aed;">Coördinator</span></td>
             <td class="freq">Jaarlijks</td>
-            <td><input type="text" style="width:100%;border:1px solid #e2e8f0;border-radius:6px;padding:5px 8px;font-size:0.9rem;" placeholder="Naam..."></td>
+            <td class="taak-wie"></td>
           </tr>
           <tr>
             <td>Budget opvolgen en bestedingen verantwoorden</td>
             <td class="rol-chip"><span class="chip-tag" style="background:#7c3aed;">Coördinator</span></td>
             <td class="freq">Maandelijks</td>
-            <td><input type="text" style="width:100%;border:1px solid #e2e8f0;border-radius:6px;padding:5px 8px;font-size:0.9rem;" placeholder="Naam..."></td>
+            <td class="taak-wie"></td>
           </tr>
           <tr>
             <td>Rapportage aan directie over ICT-staat</td>
             <td class="rol-chip"><span class="chip-tag" style="background:#7c3aed;">Coördinator</span></td>
             <td class="freq">3x/jaar</td>
-            <td><input type="text" style="width:100%;border:1px solid #e2e8f0;border-radius:6px;padding:5px 8px;font-size:0.9rem;" placeholder="Naam..."></td>
+            <td class="taak-wie"></td>
           </tr>
           <tr>
             <td>ICT-teamoverleg organiseren</td>
             <td class="rol-chip"><span class="chip-tag" style="background:#7c3aed;">Coördinator</span></td>
-            <td class="freq">Maandelijks</td>
-            <td><input type="text" style="width:100%;border:1px solid #e2e8f0;border-radius:6px;padding:5px 8px;font-size:0.9rem;" placeholder="Naam..."></td>
+            <td class="freq">Tweewekelijks</td>
+            <td class="taak-wie"></td>
           </tr>
           <tr>
             <td colspan="4" style="background:#dbeafe;font-weight:700;font-size:0.9rem;color:#2563a8;padding:8px 14px;">🔧 TECHNISCH BEHEER</td>
@@ -425,31 +432,31 @@
             <td>Toestellen updaten en onderhouden</td>
             <td class="rol-chip"><span class="chip-tag" style="background:#2563a8;">Technisch</span></td>
             <td class="freq">Maandelijks</td>
-            <td><input type="text" style="width:100%;border:1px solid #e2e8f0;border-radius:6px;padding:5px 8px;font-size:0.9rem;" placeholder="Naam..."></td>
+            <td class="taak-wie"></td>
           </tr>
           <tr>
             <td>Inventaris toestellen bijhouden</td>
             <td class="rol-chip"><span class="chip-tag" style="background:#2563a8;">Technisch</span></td>
             <td class="freq">Per aankoop</td>
-            <td><input type="text" style="width:100%;border:1px solid #e2e8f0;border-radius:6px;padding:5px 8px;font-size:0.9rem;" placeholder="Naam..."></td>
+            <td class="taak-wie"></td>
           </tr>
           <tr>
             <td>Netwerk en wifi controleren</td>
             <td class="rol-chip"><span class="chip-tag" style="background:#2563a8;">Technisch</span></td>
             <td class="freq">Wekelijks</td>
-            <td><input type="text" style="width:100%;border:1px solid #e2e8f0;border-radius:6px;padding:5px 8px;font-size:0.9rem;" placeholder="Naam..."></td>
+            <td class="taak-wie"></td>
           </tr>
           <tr>
             <td>Helpdesk problemen oplossen</td>
             <td class="rol-chip"><span class="chip-tag" style="background:#2563a8;">Technisch</span></td>
             <td class="freq">Doorlopend</td>
-            <td><input type="text" style="width:100%;border:1px solid #e2e8f0;border-radius:6px;padding:5px 8px;font-size:0.9rem;" placeholder="Naam..."></td>
+            <td class="taak-wie"></td>
           </tr>
           <tr>
             <td>Nieuwe toestellen instellen en verdelen</td>
             <td class="rol-chip"><span class="chip-tag" style="background:#2563a8;">Technisch</span></td>
             <td class="freq">Bij aankoop</td>
-            <td><input type="text" style="width:100%;border:1px solid #e2e8f0;border-radius:6px;padding:5px 8px;font-size:0.9rem;" placeholder="Naam..."></td>
+            <td class="taak-wie"></td>
           </tr>
           <tr>
             <td colspan="4" style="background:#dcfce7;font-weight:700;font-size:0.9rem;color:#15803d;padding:8px 14px;">🎓 PEDAGOGISCHE ONDERSTEUNING</td>
@@ -458,25 +465,25 @@
             <td>Collega's begeleiden bij ICT in de klas</td>
             <td class="rol-chip"><span class="chip-tag" style="background:#15803d;">Pedagogisch</span></td>
             <td class="freq">Doorlopend</td>
-            <td><input type="text" style="width:100%;border:1px solid #e2e8f0;border-radius:6px;padding:5px 8px;font-size:0.9rem;" placeholder="Naam..."></td>
+            <td class="taak-wie"></td>
           </tr>
           <tr>
             <td>Nascholingen organiseren (DigCompEdu)</td>
             <td class="rol-chip"><span class="chip-tag" style="background:#15803d;">Pedagogisch</span></td>
             <td class="freq">2x/jaar</td>
-            <td><input type="text" style="width:100%;border:1px solid #e2e8f0;border-radius:6px;padding:5px 8px;font-size:0.9rem;" placeholder="Naam..."></td>
+            <td class="taak-wie"></td>
           </tr>
           <tr>
             <td>Nieuwe tools evalueren en aanbevelen</td>
             <td class="rol-chip"><span class="chip-tag" style="background:#15803d;">Pedagogisch</span></td>
             <td class="freq">Continu</td>
-            <td><input type="text" style="width:100%;border:1px solid #e2e8f0;border-radius:6px;padding:5px 8px;font-size:0.9rem;" placeholder="Naam..."></td>
+            <td class="taak-wie"></td>
           </tr>
           <tr>
             <td>Digitale leerlijnen bewaken</td>
             <td class="rol-chip"><span class="chip-tag" style="background:#15803d;">Pedagogisch</span></td>
             <td class="freq">Jaarlijks</td>
-            <td><input type="text" style="width:100%;border:1px solid #e2e8f0;border-radius:6px;padding:5px 8px;font-size:0.9rem;" placeholder="Naam..."></td>
+            <td class="taak-wie"></td>
           </tr>
           <tr>
             <td colspan="4" style="background:#ccfbf1;font-weight:700;font-size:0.9rem;color:#0f766e;padding:8px 14px;">🤝 DIGITALE INCLUSIE</td>
@@ -485,19 +492,19 @@
             <td>Uitleendienst toestellen beheren</td>
             <td class="rol-chip"><span class="chip-tag" style="background:#0f766e;">Inclusie</span></td>
             <td class="freq">Doorlopend</td>
-            <td><input type="text" style="width:100%;border:1px solid #e2e8f0;border-radius:6px;padding:5px 8px;font-size:0.9rem;" placeholder="Naam..."></td>
+            <td class="taak-wie"></td>
           </tr>
           <tr>
             <td>Kwetsbare leerlingen zonder toegang opvolgen</td>
             <td class="rol-chip"><span class="chip-tag" style="background:#0f766e;">Inclusie</span></td>
             <td class="freq">Per trimester</td>
-            <td><input type="text" style="width:100%;border:1px solid #e2e8f0;border-radius:6px;padding:5px 8px;font-size:0.9rem;" placeholder="Naam..."></td>
+            <td class="taak-wie"></td>
           </tr>
           <tr>
             <td>Kostenbeheersing ouders bewaken</td>
             <td class="rol-chip"><span class="chip-tag" style="background:#0f766e;">Inclusie</span></td>
             <td class="freq">Jaarlijks</td>
-            <td><input type="text" style="width:100%;border:1px solid #e2e8f0;border-radius:6px;padding:5px 8px;font-size:0.9rem;" placeholder="Naam..."></td>
+            <td class="taak-wie"></td>
           </tr>
           <tr>
             <td colspan="4" style="background:#fee2e2;font-weight:700;font-size:0.9rem;color:#b91c1c;padding:8px 14px;">🔒 PRIVACY & VEILIGHEID</td>
@@ -506,19 +513,19 @@
             <td>Nieuwe tools screenen op GDPR-conformiteit</td>
             <td class="rol-chip"><span class="chip-tag" style="background:#b91c1c;">Privacy</span></td>
             <td class="freq">Bij nieuwe tool</td>
-            <td><input type="text" style="width:100%;border:1px solid #e2e8f0;border-radius:6px;padding:5px 8px;font-size:0.9rem;" placeholder="Naam..."></td>
+            <td class="taak-wie"></td>
           </tr>
           <tr>
             <td>Datalekken beheren en melden</td>
             <td class="rol-chip"><span class="chip-tag" style="background:#b91c1c;">Privacy</span></td>
             <td class="freq">Bij incident</td>
-            <td><input type="text" style="width:100%;border:1px solid #e2e8f0;border-radius:6px;padding:5px 8px;font-size:0.9rem;" placeholder="Naam..."></td>
+            <td class="taak-wie"></td>
           </tr>
           <tr>
             <td>Wachtwoordbeleid opvolgen</td>
             <td class="rol-chip"><span class="chip-tag" style="background:#b91c1c;">Privacy</span></td>
             <td class="freq">Jaarlijks</td>
-            <td><input type="text" style="width:100%;border:1px solid #e2e8f0;border-radius:6px;padding:5px 8px;font-size:0.9rem;" placeholder="Naam..."></td>
+            <td class="taak-wie"></td>
           </tr>
         </tbody>
       </table>
@@ -528,21 +535,14 @@
     <div class="section" id="vergadering">
       <div class="section-label">Structuur</div>
       <h2>ICT-teamoverleg</h2>
-      <p>Een regelmatig overlegmoment houdt het team op koers. Stel hieronder de vaste structuur in.</p>
+      <p>Een regelmatig overlegmoment houdt het team op koers. Zo ziet ons vaste overleg eruit.</p>
 
       <div class="two-col" style="margin-top:16px;">
         <div class="info-block">
           <h4>📅 Frequentie en moment</h4>
           <div style="margin-top:8px;">
-            <label style="font-size:0.86rem;font-weight:600;color:var(--muted);display:block;margin-bottom:4px;">Hoe vaak?</label>
-            <select style="width:100%;padding:7px 10px;border:1.5px solid var(--border);border-radius:8px;font-family:inherit;font-size:0.96rem;margin-bottom:8px;" id="overleg-freq">
-              <option>Maandelijks</option>
-              <option>6-wekelijks</option>
-              <option>Tweemaandelijks</option>
-              <option>Per trimester</option>
-            </select>
-            <label style="font-size:0.86rem;font-weight:600;color:var(--muted);display:block;margin-bottom:4px;">Vast moment</label>
-            <input type="text" id="overleg-moment" placeholder="bijv. Eerste woensdag van de maand, 16u" style="width:100%;padding:7px 10px;border:1.5px solid var(--border);border-radius:8px;font-family:inherit;font-size:0.96rem;">
+            <div class="afspraak" style="margin-bottom:8px;"><div class="vraag">Hoe vaak?</div><div class="antwoord" id="overlegFreq"></div></div>
+            <div class="afspraak"><div class="vraag">Vast moment</div><div class="antwoord" id="overlegMoment"></div></div>
           </div>
         </div>
         <div class="info-block">
@@ -573,27 +573,15 @@
 
     <!-- AFSPRAKEN -->
     <div class="section" id="afspraken">
-      <div class="section-label">Stap 2</div>
+      <div class="section-label">Afspraken</div>
       <h2>Onderlinge afspraken</h2>
-      <p>Leg hier de basisafspraken van het team vast.</p>
+      <p>Deze basisafspraken gelden voor het hele team.</p>
 
       <div style="display:flex;flex-direction:column;gap:12px;margin-top:14px;">
-        <div>
-          <label style="font-size:0.86rem;font-weight:700;color:var(--muted);display:block;margin-bottom:6px;">Hoe melden collega's een technisch probleem?</label>
-          <input type="text" id="afsp-melding" placeholder="bijv. Via Teams-kanaal 'ICT-problemen' of e-mail naar ict@dekrekel.net" style="width:100%;padding:9px 12px;border:1.5px solid var(--border);border-radius:9px;font-family:inherit;font-size:0.96rem;">
-        </div>
-        <div>
-          <label style="font-size:0.86rem;font-weight:700;color:var(--muted);display:block;margin-bottom:6px;">Hoe lang duurt het voor een probleem opgelost is?</label>
-          <input type="text" id="afsp-sla" placeholder="bijv. Urgent: binnen 24u / Niet-urgent: binnen 1 week" style="width:100%;padding:9px 12px;border:1.5px solid var(--border);border-radius:9px;font-family:inherit;font-size:0.96rem;">
-        </div>
-        <div>
-          <label style="font-size:0.86rem;font-weight:700;color:var(--muted);display:block;margin-bottom:6px;">Hoe vraag je een nieuw apparaat of licentie aan?</label>
-          <input type="text" id="afsp-aanvraag" placeholder="bijv. Aanvraagformulier invullen en bezorgen aan de coördinator" style="width:100%;padding:9px 12px;border:1.5px solid var(--border);border-radius:9px;font-family:inherit;font-size:0.96rem;">
-        </div>
-        <div>
-          <label style="font-size:0.86rem;font-weight:700;color:var(--muted);display:block;margin-bottom:6px;">Waar vinden collega's handleidingen en afspraken?</label>
-          <input type="text" id="afsp-docs" placeholder="bijv. SharePoint-map 'ICT voor leerkrachten' of Teams-kanaal" style="width:100%;padding:9px 12px;border:1.5px solid var(--border);border-radius:9px;font-family:inherit;font-size:0.96rem;">
-        </div>
+        <div class="afspraak"><div class="vraag">Hoe melden collega's een technisch probleem?</div><div class="antwoord" data-afspraak="melding"></div></div>
+        <div class="afspraak"><div class="vraag">Hoe lang duurt het voor een probleem opgelost is?</div><div class="antwoord" data-afspraak="sla"></div></div>
+        <div class="afspraak"><div class="vraag">Hoe vraag je een nieuw apparaat of licentie aan?</div><div class="antwoord" data-afspraak="aanvraag"></div></div>
+        <div class="afspraak"><div class="vraag">Waar vinden collega's handleidingen en afspraken?</div><div class="antwoord" data-afspraak="docs"></div></div>
       </div>
     </div>
 
@@ -603,48 +591,82 @@
 <footer>© 2025 GBS De Krekel · Zelzate · ICT-beleidsplan 2025–2028</footer>
 
 <script>
-const STORE_KEY = 'digiplan_rolverdeling_v1';
+/* ═══ DE ROLVERDELING VAN DE SCHOOL ═══
+   Pas hier aan wie welke rol opneemt. De pagina toont dit voor iedereen.
+   We vermelden functies, geen namen. Uren zijn per maand; laat ze weg als ze nog niet vastliggen. */
+const ROLVERDELING = {
+  vastgelegd: '17 december 2026',
+  rollen: {
+    coordinator: { naam: 'ICT-coördinatie', wie: [['Technisch ICT-coördinator', 8], ['Beleidsmedewerker', 4]],
+                   noot: 'Ze bereiden onderwerpen vaak zelfstandig voor en bespreken die samen op het ICT-overleg.' },
+    technisch:   { naam: 'technisch beheer', wie: [['Technisch ICT-coördinator', 10]] },
+    pedagogisch: { naam: 'pedagogische begeleiding', wie: [['Pedagogisch ICT-medewerker', 8], ['Technisch ICT-coördinator', 8]] },
+    inclusie:    { naam: 'digitale inclusie', wie: [['Brugfiguur'], ['Zorgcoördinator'], ['Beleidsmedewerker']] },
+    privacy:     { naam: 'privacy en veiligheid', wie: [['I&P-coördinator', 2]],
+                   noot: 'I&P staat voor informatieveiligheid en privacy.' }
+  },
+  overleg: { frequentie: 'Tweewekelijks', moment: 'Donderdagnamiddag' },
+  afspraken: {
+    melding:  'Via het ticketsysteem op de SharePoint-HUB.',
+    sla:      'Dringend: binnen 2 dagen. Niet dringend: binnen de week.',
+    aanvraag: 'Via het ticketsysteem op de SharePoint-HUB. Het ICT-overleg bekijkt de pedagogische meerwaarde, de privacy (samen met de I&P-coördinator) en het budget.',
+    docs:     'In het Digiplan en op de SharePoint-HUB.'
+  }
+};
 
-const VELDEN = [
-  'r1-naam','r1-uren','r2-naam','r2-uren','r3-naam','r3-uren',
-  'r4-naam','r4-uren','r5-naam','r5-uren',
-  'overleg-freq','overleg-moment',
-  'afsp-melding','afsp-sla','afsp-aanvraag','afsp-docs'
-];
+/* ── weergave ── */
+const esc = x => String(x).replace(/[&<>"]/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
+const lijst = xs => xs.join(', ').replace(/, ([^,]*)$/, ' en $1');
+const uren = u => u + 'u per maand';
+const hoofdletter = t => t.charAt(0).toUpperCase() + t.slice(1);
+const ROL_VAN_CHIP = { 'Coördinator':'coordinator', 'Technisch':'technisch', 'Pedagogisch':'pedagogisch', 'Inclusie':'inclusie', 'Privacy':'privacy' };
 
-function laad(){
-  try {
-    const data = JSON.parse(localStorage.getItem(STORE_KEY) || '{}');
-    VELDEN.forEach(id => {
-      const el = document.getElementById(id);
-      if(el && data[id] !== undefined) el.value = data[id];
-    });
-    // takenoverzicht inputs
-    document.querySelectorAll('.taak-tabel input[type=text]').forEach((el,i) => {
-      if(data['taak_'+i] !== undefined) el.value = data['taak_'+i];
-    });
-  } catch(e){}
-}
+function toonRolverdeling(){
+  const R = ROLVERDELING;
+  document.getElementById('vastgelegd').textContent = 'Vastgelegd op ' + R.vastgelegd + '.';
 
-function slaOp(){
-  const data = {};
-  VELDEN.forEach(id => {
-    const el = document.getElementById(id);
-    if(el) data[id] = el.value;
+  // rolkaarten
+  document.querySelectorAll('.rol-card[data-rol]').forEach(kaart => {
+    const rol = R.rollen[kaart.dataset.rol];
+    const totaal = rol.wie.reduce((t, w) => t + (w[1] || 0), 0);
+    const open = rol.wie.some(w => w[1] === undefined);
+    kaart.querySelector('.uren-badge').textContent = totaal ? uren(totaal) + (open ? ' + nog af te spreken' : '') : 'Uren nog af te spreken';
+    kaart.querySelector('.rol-wie').innerHTML = '<div class="wie-kop">Wie neemt deze rol op?</div>'
+      + rol.wie.map(([f, u]) => `<div class="wie-rij"><b>${esc(f)}</b><span class="wie-uren">${u !== undefined ? uren(u) : 'uren af te spreken'}</span></div>`).join('')
+      + (rol.noot ? `<div class="wie-noot">${esc(rol.noot)}</div>` : '');
   });
-  document.querySelectorAll('.taak-tabel input[type=text]').forEach((el,i) => {
-    data['taak_'+i] = el.value;
+
+  // teamoverzicht per functie
+  const functies = new Map();
+  Object.values(R.rollen).forEach(rol => rol.wie.forEach(([f, u]) => {
+    if(!functies.has(f)) functies.set(f, []);
+    functies.get(f).push({ rol: rol.naam, u });
+  }));
+  let som = 0, open = false;
+  document.getElementById('teamRijen').innerHTML = [...functies].map(([f, taken]) => {
+    const t = taken.reduce((a, x) => a + (x.u || 0), 0);
+    const nogOpen = taken.some(x => x.u === undefined);
+    som += t; open = open || nogOpen;
+    const rollen = taken.map(x => x.u !== undefined ? `${x.rol} (${x.u}u)` : x.rol);
+    return `<tr><td><b>${esc(f)}</b></td><td>${esc(hoofdletter(lijst(rollen)))}</td><td>${t ? t + 'u' : ''}${nogOpen ? (t ? ' + ' : '') + 'af te spreken' : ''}</td></tr>`;
+  }).join('');
+  document.getElementById('teamTotaal').textContent = som + 'u';
+  if(open) document.getElementById('teamSamen').textContent = 'Samen (sommige uren liggen nog niet vast)';
+
+  // takenoverzicht: wie volgt uit de rol
+  document.querySelectorAll('.taak-tabel tr').forEach(tr => {
+    const chip = tr.querySelector('.chip-tag'), cel = tr.querySelector('.taak-wie');
+    if(!chip || !cel) return;
+    const rol = R.rollen[ROL_VAN_CHIP[chip.textContent.trim()]];
+    cel.textContent = rol ? lijst(rol.wie.map(w => w[0])) : '';
   });
-  localStorage.setItem(STORE_KEY, JSON.stringify(data));
-  Digiplan.meld('Bewaard in deze browser.');
+
+  // overleg en afspraken
+  document.getElementById('overlegFreq').textContent = R.overleg.frequentie;
+  document.getElementById('overlegMoment').textContent = R.overleg.moment;
+  document.querySelectorAll('[data-afspraak]').forEach(el => { el.textContent = R.afspraken[el.dataset.afspraak] || ''; });
 }
-
-// Auto-opslaan bij verlaten veld
-document.addEventListener('change', e => {
-  if(e.target.tagName === 'INPUT' || e.target.tagName === 'SELECT') slaOp();
-});
-
-laad();
+toonRolverdeling();
 
 // Actieve sectie in sidebar markeren
 const sections = document.querySelectorAll('.section[id]');

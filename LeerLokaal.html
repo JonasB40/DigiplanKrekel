@@ -8,7 +8,7 @@
 <link href="https://fonts.googleapis.com/css2?family=DM+Sans:ital,wght@0,400;0,500;0,600;0,700;1,400&family=Poppins:wght@600;700&display=swap" rel="stylesheet">
 <link rel="stylesheet" href="shared.css?v=3">
   <link rel="stylesheet" href="digiplan.css?v=6">
-  <script src="digiplan.js?v=5" defer></script>
+  <script src="digiplan.js?v=6" defer></script>
 <style>
 :root { --accent: #2563a8; --accent-light: #dbeafe; }
 body{font-family:'DM Sans',sans-serif;background:var(--cream);color:#1E293B;font-size:15px}
@@ -117,6 +117,11 @@ body{font-family:'DM Sans',sans-serif;background:var(--cream);color:#1E293B;font
 .lib-idea{background:#fff;border:1.5px solid #E2E8F0;border-radius:10px;padding:11px 16px;cursor:pointer;font-size:14.5px;color:#1E293B;transition:all .15s;font-weight:600}
 .lib-idea:hover{border-color:#5b6b7f}
 .lib-idea.selected{border-color:var(--accent);background:var(--accent-light);color:#1e4276}
+.copilot-box{background:#F8FAFC;border:1.5px solid #E2E8F0;border-radius:12px;padding:16px 18px;margin-top:14px}
+.copilot-kop{font-size:14.5px;font-weight:700;color:#1E293B;margin-bottom:8px;line-height:1.5}
+.copilot-tekst{width:100%;min-height:170px;font-family:inherit;font-size:13.5px;line-height:1.5;color:#334155;border:1px solid #CBD5E1;border-radius:8px;padding:10px 12px;background:#fff;resize:vertical}
+.copilot-noot{font-size:13px;color:#5b6b7f;margin-top:10px;line-height:1.5}
+a.btn-primary{display:inline-block;text-decoration:none}
 .ai-grid{display:grid;grid-template-columns:repeat(3,1fr);gap:12px;margin-bottom:14px}
 .ai-card{background:#fff;border:1.5px solid #E2E8F0;border-radius:12px;padding:14px;cursor:pointer;transition:all .15s}
 .ai-card:hover{border-color:var(--accent);transform:translateY(-2px)}
@@ -199,7 +204,7 @@ body{font-family:'DM Sans',sans-serif;background:var(--cream);color:#1E293B;font
   <div class="page-header-inner">
     <div class="page-header-label">LeerLokaal · OVSG-leerplan</div>
     <h1>Lesfiches bij de leerplandoelen</h1>
-    <p>Digitale competenties doorheen alle leerjaren: kies een leerlijn, fase en leerplandoel en genereer een volledig uitgewerkte lesfiche.</p>
+    <p>Digitale competenties doorheen alle leerjaren: kies een leerlijn, fase en leerplandoel en vind lessuggesties. Een volledige lesfiche werk je uit met Copilot, via je schoolaccount.</p>
     <div class="kop-acties"><a class="kop-knop i-boek" href="woordenlijst.html">Woordenlijst</a><a class="kop-knop i-lijst" href="rubrics_digitale_geletterdheid.html">Rubrics</a></div>
   </div>
 </div>
@@ -859,106 +864,56 @@ function toolMatches(t,q){
 }
 
 // ─── STATE ────────────────────────────────────────────────────────────
-let S={screen:"select",view:"leerlijn",ll:null,fase:null,jaar:null,doel:null,q:"",gq:"",loading:false,loadingMsg:"",error:null,selectedLib:null,aiIdeas:null,fiche:null,tab:"overzicht"};
+let S={screen:"select",view:"leerlijn",ll:null,fase:null,jaar:null,doel:null,q:"",gq:"",error:null,selectedLib:null,copilot:null};
 function set(patch){Object.assign(S,patch);render()}
 
-// ─── API ──────────────────────────────────────────────────────────────
-// De AI-functies hebben een Anthropic API-sleutel nodig (console.anthropic.com).
-// De sleutel wordt enkel in deze browser bewaard (localStorage), nooit in dit bestand.
-const API_KEY_STORE="leerlokaal_api_key";
+// ─── COPILOT ──────────────────────────────────────────────────────────
+// Een lesfiche uitwerken gebeurt met Microsoft Copilot via het schoolaccount:
+// het AI-hulpmiddel dat het AI-beleid van de school goedkeurt. De pagina stelt
+// de vraag op en maakt zelf geen verbinding met een AI-dienst.
+const COPILOT_URL="https://m365.cloud.microsoft/chat";
+// Vroeger kon hier een persoonlijke Claude-sleutel bewaard worden: die wissen we.
+try{localStorage.removeItem("leerlokaal_api_key");}catch(e){}
 
-function setApiKey(){
-  const cur=localStorage.getItem(API_KEY_STORE)||"";
-  const k=(prompt("Geef je Anthropic API-sleutel in (begint met 'sk-ant-').\n\nAanmaken kan op console.anthropic.com → API keys.\nDe sleutel wordt alleen in deze browser bewaard.",cur)||"").trim();
-  if(k){localStorage.setItem(API_KEY_STORE,k);set({error:null});}
+function doelContext(){
+  const fi=FASE_INFO[S.fase],ll=DATA[S.ll],d=S.doel;
+  return [`- Leerlijn: ${ll.label}`,
+    `- Fase: ${faseNaam(S.fase)} (${fi.age}, ${fi.label})${d.age!=null?` — richtleeftijd vanaf ${ageLabel(d.age)} jaar`:""}`,
+    `- Leerplandoel: ${d.code} – ${d.text}`,
+    ...(d.md.length?[`- Minimumdoelen: ${d.md.join(" · ")}`]:[]),
+    ...(d.onder?[`- Ondersteuning (voor de vereenvoudigde aanpak): ${d.onder.join(" | ")}`]:[]),
+    ...(d.verdiep?[`- Verdieping (voor de uitdagende aanpak): ${d.verdiep.join(" | ")}`]:[])].join("\n");
 }
 
-function getApiKey(){
-  let k=localStorage.getItem(API_KEY_STORE)||"";
-  if(!k){
-    k=(prompt("Voor de AI-functies is een Anthropic API-sleutel nodig (begint met 'sk-ant-').\n\nAanmaken kan op console.anthropic.com → API keys.\nDe sleutel wordt alleen in deze browser bewaard.")||"").trim();
-    if(k)localStorage.setItem(API_KEY_STORE,k);
-  }
-  return k;
-}
+function copilotVraag(soort){
+  const intro="Je bent een ervaren leerkracht in het Vlaamse basisonderwijs (leerplan LeerLokaal van OVSG, leergebied Digitale geletterdheid).";
+  const bestaand=ideeenVoor(S.doel);
+  const tekst=soort==="fiche"
+    ?`${intro}
+Werk dit lesidee uit tot een volledige lesfiche.
 
-async function callClaude(prompt,max=2500){
-  const key=getApiKey();
-  if(!key)throw new Error("Geen API-sleutel ingesteld. Klik onderaan op '🔑 API-sleutel instellen'.");
-  const r=await fetch("https://api.anthropic.com/v1/messages",{method:"POST",headers:{"Content-Type":"application/json","anthropic-version":"2023-06-01","x-api-key":key,"anthropic-dangerous-direct-browser-access":"true"},body:JSON.stringify({model:"claude-sonnet-4-6",max_tokens:max,messages:[{role:"user",content:prompt}]})});
-  if(r.status===401){
-    localStorage.removeItem(API_KEY_STORE);
-    throw new Error("De API-sleutel werd geweigerd. Controleer hem op console.anthropic.com en stel hem opnieuw in via '🔑 API-sleutel instellen'.");
-  }
-  if(!r.ok){
-    const raw=await r.text();
-    if(raw.includes("credit balance is too low"))
-      throw new Error("Je API-tegoed is op (of nog niet opgeladen). Ga naar console.anthropic.com → Plans & Billing → Purchase credits. De sleutel zelf is in orde.");
-    if(raw.includes("rate_limit"))
-      throw new Error("Te veel aanvragen kort na elkaar. Wacht even en probeer opnieuw.");
-    if(raw.includes("overloaded"))
-      throw new Error("De AI-dienst is tijdelijk overbelast. Probeer het zo dadelijk opnieuw.");
-    throw new Error(raw);
-  }
-  const d=await r.json();
-  const text=d.content.map(b=>b.text||"").join("");
-  const m=text.match(/\{[\s\S]*\}/);
-  if(!m)throw new Error("Geen JSON: "+text.slice(0,200));
-  return JSON.parse(m[0]);
-}
+${doelContext()}
+- Lesidee: ${S.selectedLib}
 
-async function generateAiIdeas(){
-  set({loading:true,loadingMsg:"AI-suggesties genereren…",error:null});
-  try{
-    const fi=FASE_INFO[S.fase];
-    const ll=DATA[S.ll];
-    const bestaande=ideeenVoor(S.doel).join(", ");
-    const r=await callClaude(`Je bent een ervaren onderwijsexpert voor het Vlaamse basisonderwijs (OVSG-leerplan Digitale geletterdheid, conform de nieuwe minimumdoelen).
-Genereer EXACT 3 creatieve, praktische lesideeën voor:
-Leerlijn: ${ll.label}
-Fase: ${faseNaam(S.fase)} (${fi.age}, ${fi.label})${S.doel.age!=null?` — richtleeftijd vanaf ${ageLabel(S.doel.age)} jaar`:""}
-Leerplandoel: ${S.doel.code} – ${S.doel.text}${S.doel.md.length?`
-Concordantie minimumdoelen: ${S.doel.md.join(" · ")}`:""}
-Reeds bestaande ideeën (niet herhalen): ${bestaande}
-Antwoord UITSLUITEND als JSON-object, geen markdown:
-{"ideas":[{"title":"...","desc":"2 zinnen."},{"title":"...","desc":"2 zinnen."},{"title":"...","desc":"2 zinnen."}]}
-Varieer in aanpak (unplugged, digitaal, creatief). Taal: Nederlands.`,900);
-    set({aiIdeas:r.ideas,loading:false,screen:"ideas"});
-  }catch(e){set({error:"Fout: "+e.message,loading:false})}
-}
+Gebruik deze onderdelen: titel, duur, groepering, lesdoel en subdoelen, benodigdheden, lesverloop (inleiding, kern en afronding, met tijdsindeling), differentiatie (ondersteuning en uitdaging), evaluatie en tips voor de leerkracht.
+De school werkt met laptops met een Belgisch AZERTY-toetsenbord, iPads en Office 365. Schrijf in het Nederlands.`
+    :`${intro}
+Geef drie creatieve, praktische lesideeën bij dit leerplandoel. Varieer in aanpak: unplugged, digitaal en creatief. Geef per idee een titel en twee zinnen uitleg.
 
-async function generateFiche(idea){
-  set({loading:true,loadingMsg:"Lesfiche uitwerken…",error:null});
-  try{
-    const fi=FASE_INFO[S.fase];
-    const ll=DATA[S.ll];
-    const r=await callClaude(`Je bent een ervaren onderwijsexpert voor het Vlaamse basisonderwijs (OVSG-leerplan).
-Maak een volledige lesfiche als JSON. Geen markdown, geen backticks, enkel JSON.
-Context:
-- Leerlijn: ${ll.label}
-- Fase: ${faseNaam(S.fase)} (${fi.age}, ${fi.label})${S.doel.age!=null?` — richtleeftijd vanaf ${ageLabel(S.doel.age)} jaar`:""}
-- Leerplandoel: ${S.doel.code} – ${S.doel.text}${S.doel.md.length?`
-- Concordantie minimumdoelen: ${S.doel.md.join(" · ")}`:""}${S.doel.onder?`
-- Ondersteuningsleerlijn (gebruik dit voor de vereenvoudigde differentiatie): ${S.doel.onder.join(" | ")}`:""}${S.doel.verdiep?`
-- Verdiepingsleerlijn (gebruik dit voor de uitdagende differentiatie): ${S.doel.verdiep.join(" | ")}`:""}
-- Lesidee: ${idea}
+${doelContext()}${bestaand.length?`
+- Bestaande ideeën (niet herhalen): ${bestaand.join("; ")}`:""}
 
-JSON-structuur (vul alles in het Nederlands in):
-{"titel":"...","duur":"50 min","groep":"Klassikaal","beschrijving":"2-3 zinnen over het lesidee.","hoofddoel":"Leerlingen kunnen ...","subdoelen":["...","...","..."],"digcompedu":["competentie 1","competentie 2"],"diff":{"easy":"Vereenvoudigde aanpak voor zwakkere leerlingen.","hard":"Uitdagendere variant voor sterkere leerlingen."},"lesplan":{"opwarmer":"Activerende startopdracht met concrete dialoog.","stappen":[{"titel":"Introductie","tijd":"5 min","omschrijving":"Wat doet de leerkracht.","dialoog":"Leerkracht zegt: '...'"},{"titel":"Demonstratie","tijd":"5 min","omschrijving":"...","dialoog":"Leerkracht zegt: '...'"},{"titel":"Actieve verwerking","tijd":"15 min","omschrijving":"...","dialoog":"Leerkracht zegt: '...'"},{"titel":"Nabespreking","tijd":"5 min","omschrijving":"...","dialoog":"Leerkracht zegt: '...'"}],"afsluiting":"Concrete afsluitingsactiviteit.","toetsing":"Hoe check je begrip bij de leerlingen?"},"materialen":{"lijst":["item 1","item 2","item 3"],"uitleg":[{"titel":"Naam materiaal","tekst":"Hoe maak/gebruik je het?"}]},"tips":[{"titel":"Tip voor de leerkracht","tekst":"Uitleg."},{"titel":"Aandachtspunt","tekst":"Uitleg."}],"begrippen":[{"term":"Begriff","def":"Definitie."},{"term":"Begriff 2","def":"Definitie."}]}`,3500);
-    set({fiche:r,screen:"fiche",loading:false,tab:"overzicht"});
-  }catch(e){set({error:"Fout bij lesfiche: "+e.message,loading:false,screen:"ideas"})}
+Schrijf in het Nederlands.`;
+  const toon=ok=>set({copilot:{soort,tekst,ok}});
+  if(navigator.clipboard)navigator.clipboard.writeText(tekst).then(()=>toon(true),()=>toon(false));
+  else toon(false);
 }
 
 // ─── RENDER ───────────────────────────────────────────────────────────
 function render(){
   const app=document.getElementById("app");
-  if(S.loading){
-    app.innerHTML=`<div class="spinner"><div class="spin-ring"></div><div class="spin-msg">${S.loadingMsg}</div><div class="spin-sub">Claude werkt aan je les…</div></div>`;
-    return;
-  }
   if(S.screen==="select")renderSelect(app);
   else if(S.screen==="ideas")renderIdeas(app);
-  else if(S.screen==="fiche")renderFiche(app);
 }
 
 // ─── HULPFUNCTIES SELECTIESCHERM ─────────────────────────────────────
@@ -1136,7 +1091,7 @@ function attachGoalClicks(){
     el.onclick=()=>{
       const llKey=el.dataset.ll,f=el.dataset.fase==="U"?"U":+el.dataset.fase,code=el.dataset.code;
       const d=(DATA[llKey].doelen[f]||[]).find(x=>x.code===code);
-      if(d)set({ll:llKey,fase:f,doel:d,view:S.view==='voortgang'?'leerlijn':S.view,selectedLib:null,aiIdeas:null,error:null});
+      if(d)set({ll:llKey,fase:f,doel:d,view:S.view==='voortgang'?'leerlijn':S.view,selectedLib:null,copilot:null,error:null});
     };
   });
   applyGoalFilter();
@@ -1158,7 +1113,7 @@ function renderSelect(app){
   // Weergavekeuze
   h+=`<div class="step-label">Weergave</div><div class="view-row">`;
   [["leerlijn","📚 Per leerlijn"],["fase","🎯 Per fase"],["jaar","🎓 Per leerjaar"],["voortgang","📊 Mijn voortgang"]].forEach(([v,label])=>{
-    h+=`<div class="view-btn${S.view===v?" active":""}" onclick="set({view:'${v}',ll:null,fase:null,jaar:null,doel:null,q:'',selectedLib:null,aiIdeas:null,error:null})">${label}</div>`;
+    h+=`<div class="view-btn${S.view===v?" active":""}" onclick="set({view:'${v}',ll:null,fase:null,jaar:null,doel:null,q:'',selectedLib:null,copilot:null,error:null})">${label}</div>`;
   });
   h+=`</div>`;
 
@@ -1166,7 +1121,7 @@ function renderSelect(app){
     h+=`<div class="step-label">Stap 1</div><div class="section-title">Kies een leerlijn</div><div class="ll-grid">`;
     Object.entries(DATA).forEach(([key,l])=>{
       const sel=S.ll===key;
-      h+=`<div class="ll-card${sel?" sel-"+key:""}" onclick="set({ll:'${key}',fase:null,doel:null,selectedLib:null,aiIdeas:null,error:null})">
+      h+=`<div class="ll-card${sel?" sel-"+key:""}" onclick="set({ll:'${key}',fase:null,doel:null,selectedLib:null,copilot:null,error:null})">
         <div class="ll-icon">${l.icon}</div>
         <div class="ll-name">${l.label}</div>
       </div>`;
@@ -1177,7 +1132,7 @@ function renderSelect(app){
       FASEN.forEach(f=>{
         const fi=FASE_INFO[f];
         if(!DATA[S.ll].doelen[f]?.length)return;
-        h+=`<div class="phase-btn${S.fase===f?" active":""}" onclick="set({fase:${faseArg(f)},doel:null,selectedLib:null,aiIdeas:null,error:null})">
+        h+=`<div class="phase-btn${S.fase===f?" active":""}" onclick="set({fase:${faseArg(f)},doel:null,selectedLib:null,copilot:null,error:null})">
           <div>${faseNaam(f)}</div><div class="phase-age">${fi.age} · ${fi.label}</div>
         </div>`;
       });
@@ -1196,7 +1151,7 @@ function renderSelect(app){
     h+=`<div class="step-label">Stap 1</div><div class="section-title">Kies een fase</div><div class="phase-row">`;
     FASEN.forEach(f=>{
       const fi=FASE_INFO[f];
-      h+=`<div class="phase-btn${S.fase===f?" active":""}" onclick="set({fase:${faseArg(f)},doel:null,q:'',selectedLib:null,aiIdeas:null,error:null})">
+      h+=`<div class="phase-btn${S.fase===f?" active":""}" onclick="set({fase:${faseArg(f)},doel:null,q:'',selectedLib:null,copilot:null,error:null})">
         <div>${faseNaam(f)}</div><div class="phase-age">${fi.age} · ${fi.label}</div>
       </div>`;
     });
@@ -1211,7 +1166,7 @@ function renderSelect(app){
   if(S.view==="jaar"){
     h+=`<div class="step-label">Stap 1</div><div class="section-title">Kies een leerjaar</div><div class="jaar-row">`;
     JAREN.forEach(j=>{
-      h+=`<div class="jaar-btn${S.jaar===j.key?" active":""}" onclick="set({jaar:'${j.key}',doel:null,q:'',selectedLib:null,aiIdeas:null,error:null})">${j.label}</div>`;
+      h+=`<div class="jaar-btn${S.jaar===j.key?" active":""}" onclick="set({jaar:'${j.key}',doel:null,q:'',selectedLib:null,copilot:null,error:null})">${j.label}</div>`;
     });
     h+=`</div>`;
     if(S.jaar){
@@ -1264,13 +1219,6 @@ function renderSelect(app){
     h+=`<button class="btn-primary" onclick="set({screen:'ideas',error:null})">Bekijk lessuggesties →</button>`;
   }
 
-  // API-sleutel beheren
-  const hasKey=!!localStorage.getItem(API_KEY_STORE);
-  h+=`<div style="margin-top:30px;padding-top:16px;border-top:1px solid #E2E8F0;display:flex;gap:12px;align-items:center;flex-wrap:wrap">
-    <button class="btn-ghost" onclick="setApiKey()">🔑 AI-sleutel ${hasKey?"wijzigen":"instellen"}</button>
-    <span style="font-size:13px;color:#5b6b7f;line-height:1.5">${hasKey?"✅ Sleutel ingesteld in deze browser.":"Optioneel: voor AI-gegenereerde lessuggesties en lesfiches."} De bibliotheek-ideeën bekijken kan altijd, ook zonder sleutel. <strong style="color:#b45309">Let op:</strong> dit is een persoonlijke sleutel buiten het schoolaccount — gebruik nooit leerlingnamen of vertrouwelijke schoolinfo in de prompts.</span>
-  </div>`;
-
   app.innerHTML=h;
   renderGlobalResults();
   attachGoalClicks();
@@ -1281,13 +1229,13 @@ function renderIdeas(app){
   const ll=DATA[S.ll];
   const allIdeas=ideeenVoor(d);
   let h=`<div class="crumb no-print">
-    <span class="crumb-link" onclick="set({screen:'select',aiIdeas:null,selectedLib:null,error:null})">← Leerlijn & doel</span>
+    <span class="crumb-link" onclick="set({screen:'select',copilot:null,selectedLib:null,error:null})">← Leerlijn & doel</span>
     <span class="crumb-sep">›</span><span>${ll.icon} ${ll.label}</span>
     <span class="crumb-sep">›</span><span>${faseNaam(S.fase)}</span>
     <span class="crumb-sep">›</span><span style="font-weight:700">${d.code}</span>
   </div>`;
   h+=`<div class="section-title">${d.text}</div>`;
-  h+=`<div class="info-box">Selecteer een lessuggestie of laat AI extra suggesties genereren. Klik daarna op "Maak lesfiche" voor de volledige uitwerking.</div>`;
+  h+=`<div class="info-box">Kies een lessuggestie. Met Copilot werk je ze daarna uit tot een volledige lesfiche.</div>`;
   if(S.error)h+=`<div class="err-box">⚠️ ${S.error}</div>`;
   if(allIdeas.length){
     if(!d.ll23&&(d.les||[]).some(k=>k.startsWith("LL23")))h+=`<div class="info-box">🔗 Deze suggesties komen (deels) uit een verwant doel van leerplan 2023. Ga na of ze bij de nieuwe formulering passen.</div>`;
@@ -1298,132 +1246,25 @@ function renderIdeas(app){
     });
     h+=`</div>`;
   }else{
-    h+=`<div class="info-box">✨ Voor dit doel zijn er <strong>nog geen lessuggesties</strong>. Gebruik de knop "Andere suggestie (AI)" hieronder om lesideeën te genereren.</div>`;
-  }
-  if(S.aiIdeas){
-    h+=`<div class="step-label" style="margin:14px 0 8px">Extra AI-suggesties</div><div class="ai-grid">`;
-    S.aiIdeas.forEach((idea,i)=>{
-      h+=`<div class="ai-card" onclick="generateFiche('${(idea.title+" – "+idea.desc).replace(/'/g,"\\'")}')">
-        <div class="ai-num">AI-idee ${i+1}</div>
-        <div class="ai-title">${idea.title}</div>
-        <div class="ai-desc">${idea.desc}</div>
-        <div class="ai-arrow">→ Maak lesfiche</div>
-      </div>`;
-    });
-    h+=`</div>`;
+    h+=`<div class="info-box">✨ Voor dit doel zijn er <strong>nog geen lessuggesties</strong>. Vraag Copilot om lesideeën met de knop hieronder.</div>`;
   }
   h+=`<div class="btn-row">`;
-  if(S.selectedLib)h+=`<button class="btn-primary" onclick="generateFiche('${S.selectedLib.replace(/'/g,"\\'")}')">Maak lesfiche →</button>`;
-  h+=`<button class="btn-ghost" onclick="generateAiIdeas()">✨ Andere suggestie (AI)</button>`;
-  h+=`<button class="btn-ghost" onclick="set({screen:'select',aiIdeas:null,selectedLib:null,error:null})">← Terug</button>`;
+  if(S.selectedLib)h+=`<button class="btn-primary" onclick="copilotVraag('fiche')">Lesfiche maken met Copilot →</button>`;
+  h+=`<button class="btn-ghost" onclick="copilotVraag('ideeen')">Lesideeën vragen aan Copilot</button>`;
+  h+=`<button class="btn-ghost" onclick="set({screen:'select',copilot:null,selectedLib:null,error:null})">← Terug</button>`;
   h+=`</div>`;
+  if(S.copilot){
+    h+=`<div class="copilot-box">
+      <div class="copilot-kop">${S.copilot.ok?"✅ De vraag staat op je klembord.":"Kopieer de vraag hieronder."} Open Copilot met je schoolaccount en plak ze (Ctrl+V).</div>
+      <textarea class="copilot-tekst" readonly aria-label="Vraag voor Copilot" onclick="this.select()">${esc(S.copilot.tekst)}</textarea>
+      <div class="btn-row" style="margin-top:10px"><a class="btn-primary" href="${COPILOT_URL}" target="_blank" rel="noopener">Open Copilot ↗</a></div>
+      <div class="copilot-noot">Zet geen namen of andere gegevens van leerlingen in je vraag en lees het resultaat altijd kritisch na.</div>
+    </div>`;
+  }
   app.innerHTML=h;
 }
 
-function selectLib(idea){set({selectedLib:idea,aiIdeas:null})}
-
-function renderFiche(app){
-  const f=S.fiche;
-  const d=S.doel;
-  const ll=DATA[S.ll];
-  const fi=FASE_INFO[S.fase];
-  const tabs=[{k:"overzicht",l:"📋 Overzicht"},{k:"lesplan",l:"📖 Lesplan"},{k:"materialen",l:"🎒 Materialen"},{k:"tips",l:"💡 Tips"}];
-
-  let h=`<div class="crumb no-print">
-    <span class="crumb-link" onclick="set({screen:'select',fiche:null,aiIdeas:null,selectedLib:null})">← Leerlijn & doel</span>
-    <span class="crumb-sep">›</span>
-    <span class="crumb-link" onclick="set({screen:'ideas',fiche:null})">Lessuggesties</span>
-    <span class="crumb-sep">›</span><span style="font-weight:700">Lesfiche</span>
-  </div>`;
-
-  // Header
-  const ageBg=ll.color+"22";
-  h+=`<div class="fiche-header">
-    <div class="fiche-age-badge" style="background:${ageBg};color:${ll.color}">${ll.icon} ${ll.label} · ${faseNaam(S.fase)} · ${fi.age} · ${fi.label}</div>
-    <div class="fiche-title-main">${f.titel||""}</div>
-    <div class="fiche-subtitle">${d.code} – ${d.text}</div>
-    <div class="fiche-meta">
-      <span>⏱ ${f.duur||"50 min"}</span>
-      <span>👥 ${f.groep||"Klassikaal"}</span>
-      <span>🎂 ${fi.age}</span>
-    </div>
-  </div>`;
-
-  // Tabs
-  h+=`<div class="tabs no-print">`;
-  tabs.forEach(t=>{ h+=`<button class="tab-btn${S.tab===t.k?" active":""}" onclick="set({tab:'${t.k}'})">${t.l}</button>`; });
-  h+=`</div>`;
-
-  // Content
-  if(S.tab==="overzicht"||true){
-    const vis=S.tab==="overzicht";
-    h+=`<div style="${vis?"":"display:none"}">`;
-    h+=`<div class="card"><div class="card-title">📝 Beschrijving</div><p style="font-size:15px;color:#475569;line-height:1.7">${f.beschrijving||""}</p></div>`;
-    h+=`<div class="card"><div class="card-title">🎯 Hoofdlesdoel</div><div class="goal-banner">${f.hoofddoel||""}</div>`;
-    (f.subdoelen||[]).forEach(s=>{ h+=`<div class="subdoel"><div class="dot"></div><span>${s}</span></div>`; });
-    h+=`</div>`;
-    if(f.digcompedu?.length){h+=`<div class="card"><div class="card-title">🏫 DigCompEdu-competenties</div><div>`;f.digcompedu.forEach(c=>{h+=`<span class="tag">${c}</span>`;});h+=`</div></div>`;}
-    h+=`<div class="card"><div class="card-title">⚖️ Differentiatie</div><div class="diff-grid">
-      <div class="diff-easy"><div class="diff-label">🟠 Vereenvoudigd</div><div class="diff-text">${f.diff?.easy||""}</div></div>
-      <div class="diff-hard"><div class="diff-label">🟣 Uitdagend</div><div class="diff-text">${f.diff?.hard||""}</div></div>
-    </div></div>`;
-    h+=`</div>`;
-  }
-  if(S.tab==="lesplan"||true){
-    const vis=S.tab==="lesplan";
-    h+=`<div style="${vis?"":"display:none"}">`;
-    h+=`<div class="opwarmer"><div class="opwarmer-label">🔥 Opwarmer / Startopdracht</div><div class="opwarmer-text">${f.lesplan?.opwarmer||""}</div></div>`;
-    (f.lesplan?.stappen||[]).forEach((stap,i,arr)=>{
-      h+=`<div class="step-row">
-        <div class="step-line"><div class="step-num">${i+1}</div>${i<arr.length-1?'<div class="step-connector"></div>':''}</div>
-        <div class="step-body">
-          <div class="step-title-row"><span class="step-title">${stap.titel}</span><span class="step-time">⏱ ${stap.tijd}</span></div>
-          <div class="step-desc">${stap.omschrijving}</div>
-          <div class="dialoog-box"><div class="dialoog-label">💬 Wat de leerkracht zegt/vraagt</div><div class="dialoog-text">${stap.dialoog}</div></div>
-        </div>
-      </div>`;
-    });
-    h+=`<div class="afsluiting"><div class="afsluiting-label">✅ Afsluiting</div><div class="afsluiting-text">${f.lesplan?.afsluiting||""}</div></div>`;
-    h+=`<div class="toetsing"><div style="font-weight:800;color:#047857;margin-bottom:6px;font-size:13.5px;">🔍 Toetsing / Hoe check je begrip?</div><div style="font-size:14.5px;color:#1E293B;line-height:1.6">${f.lesplan?.toetsing||""}</div></div>`;
-    h+=`</div>`;
-  }
-  if(S.tab==="materialen"||true){
-    const vis=S.tab==="materialen";
-    h+=`<div style="${vis?"":"display:none"}">`;
-    h+=`<div class="card"><div class="card-title">📦 Benodigde materialen</div>`;
-    (f.materialen?.lijst||[]).forEach(m=>{ h+=`<div class="mat-item"><span class="mat-dot">•</span><span>${m}</span></div>`; });
-    h+=`</div>`;
-    (f.materialen?.uitleg||[]).forEach(u=>{ h+=`<div class="mat-uitleg"><div class="mat-uitleg-title">${u.titel}</div><div class="mat-uitleg-text">${u.tekst}</div></div>`; });
-    h+=`</div>`;
-  }
-  if(S.tab==="tips"||true){
-    const vis=S.tab==="tips";
-    h+=`<div style="${vis?"":"display:none"}">`;
-    h+=`<div class="card"><div class="card-title">💡 Tips voor de leerkracht</div>`;
-    (f.tips||[]).forEach(t=>{ h+=`<div class="tip-item"><div class="tip-title">${t.titel}</div><div class="tip-text">${t.tekst}</div></div>`; });
-    h+=`</div>`;
-    if(f.begrippen?.length){
-      h+=`<div class="card"><div class="card-title">📖 Begrippen</div>`;
-      f.begrippen.forEach(b=>{ h+=`<div class="begrip-item"><div class="begrip-term">${b.term}</div><div class="begrip-def">${b.def}</div></div>`; });
-      h+=`</div>`;
-    }
-    h+=`</div>`;
-  }
-
-  h+=`<div class="btn-row no-print">
-    <button class="btn-ghost" onclick="set({screen:'ideas',fiche:null})">← Andere lessuggestie</button>
-    <button class="btn-ghost" onclick="set({screen:'select',fiche:null,aiIdeas:null,selectedLib:null})">↩ Opnieuw beginnen</button>
-    <button class="btn-primary" onclick="window.print()">🖨️ Print lesfiche</button>
-  </div>`;
-
-  app.innerHTML=h;
-
-  // Tab switching after render
-  tabs.forEach(t=>{
-    const btn=app.querySelector(`.tab-btn[onclick*="${t.k}"]`);
-    if(btn)btn.onclick=()=>set({tab:t.k});
-  });
-}
+function selectLib(idea){set({selectedLib:idea,copilot:null})}
 
 render();
 </script>
