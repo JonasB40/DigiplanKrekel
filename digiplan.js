@@ -24,8 +24,8 @@
       ['rolverdeling.html','Rolverdeling','👥','Rollen en taken in het ICT-team'],
       ['AI-good_practices.html','AI op school','🤖','Richtlijnen voor verantwoord AI-gebruik']]},
     {id:'middelen', label:'Middelen', icoon:'🧰', info:'toestellen en budget', items:[
-      ['inventaris.html','Inventaris toestellen','💻','Overzicht van de toestellen','Beveiligd'],
-      ['budget.html','Budget en planning','💰','Meerjarenplanning','Beveiligd']]},
+      ['https://basisschooldekrekelbe.sharepoint.com/sites/schoolhomepage','Inventaris toestellen','💻','Overzicht van de toestellen','Beveiligd'],
+      ['https://basisschooldekrekelbe.sharepoint.com/sites/schoolhomepage','Budget en planning','💰','Meerjarenplanning','Beveiligd']]},
   ];
   const HUIS = '<svg viewBox="0 0 20 20" width="17" height="17" aria-hidden="true"><path d="M2.5 9.5 10 3l7.5 6.5M5 8v8.5h3.6v-5h2.8v5H15V8" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round" stroke-linecap="round"/></svg>';
   const adres = p => new URL(encodeURI(p), basis).href;
@@ -55,7 +55,7 @@
         <div class="mb-groep${g === hierGroep ? ' actief' : ''}" data-groep="${g.id}">
           <button type="button" aria-expanded="false" aria-controls="mbg${i}"><span aria-hidden="true">${g.icoon}</span>${g.label}${g === hierGroep ? `<span class="mb-hier">› ${g.items.find(x => isHier(x[0]))[1]}</span>` : ''}</button>
           <div class="mb-paneel" id="mbg${i}"><p class="mb-kop"><span aria-hidden="true">${g.icoon}</span><b>${g.label}</b> ${g.info}</p>
-          <ul>${g.items.map(x => `<li><a href="${adres(x[0])}"${isHier(x[0]) ? ' aria-current="page"' : ''}><span class="mb-icoon" aria-hidden="true">${x[2]}</span><b>${x[1]}</b>${x[4] ? `<small>${x[4]}</small>` : ''}<span class="mb-uitleg">${x[3]}</span></a></li>`).join('')}</ul></div>
+          <ul>${g.items.map(x => `<li><a href="${adres(x[0])}"${isHier(x[0]) ? ' aria-current="page"' : ''}${/^https?:/.test(x[0]) ? ' target="_blank" rel="noopener"' : ''}><span class="mb-icoon" aria-hidden="true">${x[2]}</span><b>${x[1]}</b>${x[4] ? `<small>${x[4]}</small>` : ''}<span class="mb-uitleg">${x[3]}</span></a></li>`).join('')}</ul></div>
         </div>`).join('')}</nav>
       ${isHier('Digiplan.html') ? '' : `<span class="mb-school"><img src="${adres('logo-krekel.png')}" alt="GBS De Krekel"></span>`}`;
     const groepen = [...balk.querySelectorAll('.mb-groep')], knop = balk.querySelector('.mb-knop');
